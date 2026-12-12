@@ -1,6 +1,12 @@
+function normalizeSiteUrl(raw?: string): string {
+  const val = (raw || 'http://localhost:3000').trim().replace(/\/$/, '');
+  if (val.startsWith('http://') || val.startsWith('https://')) return val;
+  return `https://${val}`;
+}
+
 export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',
-  SITE_URL: (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, ''),
+  SITE_URL: normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
   SITE_NAME: process.env.NEXT_PUBLIC_SITE_NAME || 'Amar Vardan Magazine',
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/amar_vardan_magazine',
   JWT_SECRET:

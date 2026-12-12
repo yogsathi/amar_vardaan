@@ -10,6 +10,7 @@ import { AdSlot } from '@/components/public/AdSlot';
 import { AudioBriefingPlayer } from '@/components/public/AudioBriefingPlayer';
 import { HomepagePoll } from '@/components/public/HomepagePoll';
 import { env } from '@/lib/env';
+import { ensureSeedData } from '@/lib/seedData';
 import { ArrowRight, ChevronRight, Flame, Camera, PlayCircle } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -66,8 +67,28 @@ function BroadsheetDivider() {
 }
 
 export default async function HomePage() {
-  await connectDB();
-  const settings = await getOrCreateSettings();
+  let settings;
+  try {
+    await connectDB();
+    const catCount = await Category.countDocuments();
+    if (catCount === 0) {
+      await ensureSeedData();
+    }
+    settings = await getOrCreateSettings();
+  } catch (err) {
+    console.error('[HomePage DB Error]', err);
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <h1 className="font-serif text-2xl font-black text-neutral-950">
+          Amar Vardan Magazine
+        </h1>
+        <p className="mt-3 text-sm text-neutral-600">
+          Database connection is not configured yet. Please set <code>MONGODB_URI</code> in your
+          environment variables and allow network access from Vercel in MongoDB Atlas.
+        </p>
+      </div>
+    );
+  }
 
   const sections = [...(settings?.homepageSections || [])]
     .filter((s) => s.enabled)
