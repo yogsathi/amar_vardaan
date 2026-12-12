@@ -1,0 +1,50 @@
+{
+  "name": "amar-vardan-magazine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Amar Vardan Magazine - Full-Stack Digital News & Magazine Portal with Admin CMS, Technical SEO, and Production Security",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.0.1",
+    "@reduxjs/toolkit": "^2.7.0",
+    "bcryptjs": "^3.0.2",
+    "cloudinary": "^2.6.0",
+    "clsx": "^2.1.1",
+    "jose": "^6.0.10",
+    "lucide-react": "^0.503.0",
+    "mongoose": "^8.13.2",
+    "next": "^15.3.1",
+    "nodemailer": "^6.10.1",
+    "otplib": "^12.0.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-hook-form": "^7.56.1",
+    "react-redux": "^9.2.0",
+    "sanitize-html": "^2.16.0",
+    "tailwind-merge": "^3.2.0",
+    "zod": "^3.24.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.4",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.15.2",
+    "@types/nodemailer": "^6.4.17",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@types/sanitize-html": "^2.13.0",
+    "mongodb-memory-server": "^12.0.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^4.1.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}

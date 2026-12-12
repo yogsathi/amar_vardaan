@@ -1,0 +1,175 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  LayoutDashboard,
+  FileText,
+  FolderTree,
+  Image as ImageIcon,
+  Users,
+  Settings,
+  Megaphone,
+  Globe,
+  Mail,
+  ShieldAlert,
+  LogOut,
+  ExternalLink,
+  Menu,
+  X,
+} from 'lucide-react';
+import { hasPermission, getRoleLabel, type Permission, type UserRole } from '@/lib/rbac';
+
+interface CurrentUser {
+  _id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  twoFactorEnabled: boolean;
+}
+
+const NAV_ITEMS: {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  permission: Permission;
+}[] = [
+  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard:view' },
+  { href: '/admin/articles', label: 'Articles', icon: FileText, permission: 'articles:read' },
+  { href: '/admin/categories', label: 'Categories', icon: FolderTree, permission: 'categories:manage' },
+  { href: '/admin/media', label: 'Media & Gallery', icon: ImageIcon, permission: 'media:manage' },
+  { href: '/admin/ads', label: 'Advertisements', icon: Megaphone, permission: 'ads:manage' },
+  { href: '/admin/seo', label: 'SEO & Outreach', icon: Globe, permission: 'seo:manage' },
+  { href: '/admin/subscribers', label: 'Audience & Inbox', icon: Mail, permission: 'subscribers:manage' },
+  { href: '/admin/users', label: 'Users & 2FA', icon: Users, permission: 'users:manage' },
+  { href: '/admin/settings', label: 'Site & Homepage', icon: Settings, permission: 'settings:manage' },
+  { href: '/admin/logs', label: 'Activity Logs', icon: ShieldAlert, permission: 'logs:view' },
+];
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) {
+          setUser(d.data.user);
+        } else {
+          router.push('/admin/login');
+        }
+      })
+      .catch(() => router.push('/admin/login'));
+  }, [router]);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.push('/admin/login');
+    router.refresh();
+  };
+
+  const visibleNav = user
+    ? NAV_ITEMS.filter((item) => hasPermission(user.role, item.permission))
+    : [];
+
+  return (
+    <div className="flex min-h-screen bg-neutral-100">
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 transform bg-neutral-950 text-neutral-300 transition-transform lg:static lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-neutral-800 px-5">
+          <Link href="/admin" className="font-serif text-lg font-black text-white">
+            Amar Vardan <span className="text-[#c8102e]">CMS</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="text-neutral-400 lg:hidden"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <nav className="p-3 space-y-1">
+          {visibleNav.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 rounded px-3 py-2.5 text-sm font-medium transition-colors ${
+                  active
+                    ? 'bg-[#c8102e] text-white'
+                    : 'text-neutral-300 hover:bg-neutral-900 hover:text-white'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto border-t border-neutral-800 p-4">
+          <Link
+            href="/"
+            target="_blank"
+            className="flex items-center justify-center gap-2 rounded border border-neutral-700 py-2 text-xs font-semibold text-neutral-300 hover:border-white hover:text-white"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            View Live Website
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex flex-1 flex-col min-w-0">
+        <header className="flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="rounded border border-neutral-300 p-2 text-neutral-700 lg:hidden"
+            aria-label="Open admin sidebar"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          <div className="hidden lg:block text-sm font-semibold text-neutral-600">
+            Editorial &amp; Portal Management
+          </div>
+
+          {user && (
+            <div className="flex items-center gap-4">
+              <div className="text-right">
+                <p className="text-sm font-bold text-neutral-900">{user.name}</p>
+                <p className="text-[11px] font-semibold uppercase text-[#c8102e]">
+                  {getRoleLabel(user.role)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
+            </div>
+          )}
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}
