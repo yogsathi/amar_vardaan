@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ChevronLeft,
@@ -32,6 +32,12 @@ export interface EPaperPdfEdition {
   issueDate: string;
   pdfUrl: string;
   pageCount: number;
+}
+
+interface ExtractedPdfPage {
+  pageNumber: number;
+  title: string;
+  paragraphs: string[];
 }
 
 const DIGITAL_TABS = [
@@ -68,6 +74,30 @@ export function EPaperReader({
     pdfEditions.find((p) => p.issueDate === selectedDate && p.edition === edition) ||
     pdfEditions.find((p) => p.issueDate === selectedDate) ||
     pdfEditions[0];
+
+  const [pdfPages, setPdfPages] = useState<ExtractedPdfPage[]>([]);
+  const [selectedPdfPage, setSelectedPdfPage] = useState(1);
+  const [extracting, setExtracting] = useState(false);
+
+  useEffect(() => {
+    if (!activePdf) {
+      setPdfPages([]);
+      return;
+    }
+    setExtracting(true);
+    fetch(`/api/epaper/extract/${activePdf._id}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.data?.pages)) {
+          setPdfPages(d.data.pages);
+          setSelectedPdfPage(1);
+        } else {
+          setPdfPages([]);
+        }
+      })
+      .catch(() => setPdfPages([]))
+      .finally(() => setExtracting(false));
+  }, [activePdf?._id]);
 
   const digitalFiltered =
     activeTab === 'all'
@@ -145,103 +175,186 @@ export function EPaperReader({
         </div>
       </div>
 
-      {/* SECTION 1: DIGITAL VIEW (Screenshot 1) */}
+      {/* SECTION 1: DIGITAL VIEW (Displays Uploaded PDF Content Page-by-Page) */}
       {viewMode === 'digital' ? (
         <div className="mx-auto max-w-5xl px-4 py-6">
-          {/* Digital Section Tabs */}
-          <div className="flex items-center justify-center gap-6 overflow-x-auto no-scrollbar border-b border-neutral-200 pb-3 text-sm font-medium">
-            {DIGITAL_TABS.map((tab) => (
-              <button
-                key={tab.slug}
-                type="button"
-                onClick={() => setActiveTab(tab.slug)}
-                className={`shrink-0 pb-1 transition-colors ${
-                  activeTab === tab.slug
-                    ? 'border-b-2 border-[#c8102e] font-bold text-[#c8102e]'
-                    : 'text-neutral-600 hover:text-neutral-950'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <h1 className="mt-6 font-serif text-2xl sm:text-3xl font-black text-neutral-950">
-            {DIGITAL_TABS.find((t) => t.slug === activeTab)?.label || 'Front Page'}
-          </h1>
-
-          {digitalFiltered.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-10 text-center text-sm text-neutral-500">
-              No stories published in this section yet.
-            </div>
-          ) : (
-            <div className="mt-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 shadow-xs space-y-6">
-              {/* Top Lead Story Card: Image Left + Headline/Deck Right */}
-              <article className="grid grid-cols-1 gap-6 md:grid-cols-12 items-center pb-6 border-b border-neutral-200 group">
-                <Link
-                  href={`/news/${digitalFiltered[0].slug}`}
-                  className="md:col-span-6 overflow-hidden rounded-xl bg-neutral-100 aspect-[16/10]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      digitalFiltered[0].featuredImage ||
-                      'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80'
-                    }
-                    alt={digitalFiltered[0].title}
-                    className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                </Link>
-                <div className="md:col-span-6">
+          {activePdf ? (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
+                <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#c8102e]">
-                    {digitalFiltered[0].categoryName}
+                    {activePdf.edition} &bull; {activePdf.issueDate}
                   </span>
-                  <h2 className="mt-1 text-xl sm:text-2xl font-extrabold leading-snug text-neutral-950 group-hover:text-[#c8102e]">
-                    <Link href={`/news/${digitalFiltered[0].slug}`}>
-                      {digitalFiltered[0].title}
-                    </Link>
-                  </h2>
-                  <p className="mt-2.5 text-sm text-neutral-600 leading-relaxed">
-                    {digitalFiltered[0].subtitle || digitalFiltered[0].shortDescription}
-                  </p>
+                  <h1 className="font-serif text-2xl sm:text-3xl font-black text-neutral-950">
+                    {activePdf.title}
+                  </h1>
                 </div>
-              </article>
+                <a
+                  href={`/api/epaper/file/${activePdf._id}?download=1`}
+                  download
+                  className="inline-flex items-center gap-1.5 rounded bg-[#c8102e] px-4 py-2 text-xs font-bold text-white hover:bg-[#9e0c24]"
+                >
+                  <Printer className="h-3.5 w-3.5" /> Download PDF
+                </a>
+              </div>
 
-              {/* Remaining Digital Stories: Headline Left, Thumbnail Right */}
-              <div className="divide-y divide-neutral-200">
-                {digitalFiltered.slice(1).map((art) => (
-                  <article
-                    key={art._id}
-                    className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0 group"
+              {/* Page Selector Tabs */}
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                {(pdfPages.length > 0
+                  ? pdfPages.map((p) => p.pageNumber)
+                  : Array.from({ length: activePdf.pageCount || 1 }, (_, i) => i + 1)
+                ).map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => setSelectedPdfPage(num)}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                      selectedPdfPage === num
+                        ? 'bg-[#c8102e] text-white'
+                        : 'border border-neutral-300 bg-white text-neutral-700 hover:border-neutral-900'
+                    }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[11px] font-bold uppercase text-[#c8102e]">
-                        {art.categoryName}
-                      </span>
-                      <h3 className="mt-0.5 text-base sm:text-lg font-bold leading-snug text-neutral-950 group-hover:text-[#c8102e]">
-                        <Link href={`/news/${art.slug}`}>{art.title}</Link>
-                      </h3>
-                      <p className="mt-1 line-clamp-2 text-xs sm:text-sm text-neutral-600">
-                        {art.shortDescription}
-                      </p>
-                    </div>
-                    {art.featuredImage && (
-                      <Link
-                        href={`/news/${art.slug}`}
-                        className="h-20 w-32 sm:h-24 sm:w-40 shrink-0 overflow-hidden rounded-lg bg-neutral-100"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={art.featuredImage}
-                          alt={art.title}
-                          className="h-full w-full object-cover group-hover:scale-105 transition-transform"
-                        />
-                      </Link>
-                    )}
-                  </article>
+                    Page {num}
+                  </button>
                 ))}
               </div>
+
+              {/* Extracted Digital Content or Scanned PDF Fallback */}
+              {extracting ? (
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-10 text-center text-sm text-neutral-500">
+                  Loading Digital Edition content from PDF...
+                </div>
+              ) : (() => {
+                const current = pdfPages.find((p) => p.pageNumber === selectedPdfPage);
+                const hasText = current && current.paragraphs.some((p) => p.length > 15);
+                if (hasText && current) {
+                  return (
+                    <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+                      <div className="border-b border-neutral-200 pb-3">
+                        <span className="text-xs font-bold uppercase text-[#c8102e]">
+                          Page {current.pageNumber} Digital Edition
+                        </span>
+                        <h2 className="mt-1 font-serif text-xl sm:text-2xl font-black text-neutral-950">
+                          {current.title}
+                        </h2>
+                      </div>
+                      <div className="space-y-4 font-serif text-base leading-relaxed text-neutral-800">
+                        {current.paragraphs.map((para, idx) => (
+                          <p key={idx}>{para}</p>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+                // Scanned/Image-only PDF: show crisp page view directly in Digital View
+                return (
+                  <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-xs">
+                    <iframe
+                      key={selectedPdfPage}
+                      src={`/api/epaper/file/${activePdf._id}#page=${selectedPdfPage}`}
+                      title={`${activePdf.title} - Page ${selectedPdfPage}`}
+                      className="h-[78vh] w-full rounded border border-neutral-200"
+                    />
+                  </div>
+                );
+              })()}
             </div>
+          ) : (
+            <>
+              {/* Fallback Digital Section Tabs when no PDF is uploaded */}
+              <div className="flex items-center justify-center gap-6 overflow-x-auto no-scrollbar border-b border-neutral-200 pb-3 text-sm font-medium">
+                {DIGITAL_TABS.map((tab) => (
+                  <button
+                    key={tab.slug}
+                    type="button"
+                    onClick={() => setActiveTab(tab.slug)}
+                    className={`shrink-0 pb-1 transition-colors ${
+                      activeTab === tab.slug
+                        ? 'border-b-2 border-[#c8102e] font-bold text-[#c8102e]'
+                        : 'text-neutral-600 hover:text-neutral-950'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <h1 className="mt-6 font-serif text-2xl sm:text-3xl font-black text-neutral-950">
+                {DIGITAL_TABS.find((t) => t.slug === activeTab)?.label || 'Front Page'}
+              </h1>
+
+              {digitalFiltered.length === 0 ? (
+                <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-10 text-center text-sm text-neutral-500">
+                  No stories published in this section yet.
+                </div>
+              ) : (
+                <div className="mt-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 shadow-xs space-y-6">
+                  <article className="grid grid-cols-1 gap-6 md:grid-cols-12 items-center pb-6 border-b border-neutral-200 group">
+                    <Link
+                      href={`/news/${digitalFiltered[0].slug}`}
+                      className="md:col-span-6 overflow-hidden rounded-xl bg-neutral-100 aspect-[16/10]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={
+                          digitalFiltered[0].featuredImage ||
+                          'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80'
+                        }
+                        alt={digitalFiltered[0].title}
+                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </Link>
+                    <div className="md:col-span-6">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#c8102e]">
+                        {digitalFiltered[0].categoryName}
+                      </span>
+                      <h2 className="mt-1 text-xl sm:text-2xl font-extrabold leading-snug text-neutral-950 group-hover:text-[#c8102e]">
+                        <Link href={`/news/${digitalFiltered[0].slug}`}>
+                          {digitalFiltered[0].title}
+                        </Link>
+                      </h2>
+                      <p className="mt-2.5 text-sm text-neutral-600 leading-relaxed">
+                        {digitalFiltered[0].subtitle || digitalFiltered[0].shortDescription}
+                      </p>
+                    </div>
+                  </article>
+
+                  <div className="divide-y divide-neutral-200">
+                    {digitalFiltered.slice(1).map((art) => (
+                      <article
+                        key={art._id}
+                        className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0 group"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[11px] font-bold uppercase text-[#c8102e]">
+                            {art.categoryName}
+                          </span>
+                          <h3 className="mt-0.5 text-base sm:text-lg font-bold leading-snug text-neutral-950 group-hover:text-[#c8102e]">
+                            <Link href={`/news/${art.slug}`}>{art.title}</Link>
+                          </h3>
+                          <p className="mt-1 line-clamp-2 text-xs sm:text-sm text-neutral-600">
+                            {art.shortDescription}
+                          </p>
+                        </div>
+                        {art.featuredImage && (
+                          <Link
+                            href={`/news/${art.slug}`}
+                            className="h-20 w-32 sm:h-24 sm:w-40 shrink-0 overflow-hidden rounded-lg bg-neutral-100"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={art.featuredImage}
+                              alt={art.title}
+                              className="h-full w-full object-cover group-hover:scale-105 transition-transform"
+                            />
+                          </Link>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       ) : (

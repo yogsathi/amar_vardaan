@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
-import fs from 'fs/promises';
-import path from 'path';
-import { v2 as cloudinary } from 'cloudinary';
 import { connectDB } from '@/lib/db';
 import { EPaperEdition } from '@/models/EPaperEdition';
-import { env } from '@/lib/env';
-import { isCloudinaryConfigured } from '@/lib/cloudinary';
+import { loadEPaperPdfBuffer } from '@/lib/epaperFile';
 
 export async function GET(
   request: NextRequest,
@@ -29,44 +25,8 @@ export async function GET(
       ? `attachment; filename="${doc.issueDate}-amar-vardan.pdf"`
       : `inline; filename="${doc.issueDate}-amar-vardan.pdf"`;
 
-    if (doc.publicId.startsWith('local/epaper/')) {
-      const filename = doc.publicId.replace('local/epaper/', '');
-      const filePath = path.join(process.cwd(), 'public', 'uploads', 'epaper', path.basename(filename));
-      const buffer = await fs.readFile(filePath);
-      return new NextResponse(buffer, {
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': disposition,
-          'Cache-Control': 'public, max-age=3600',
-        },
-      });
-    }
-
-    // Remote / Cloudinary PDF: try direct URL first, then signed URL if Cloudinary restricts raw PDFs
-    let pdfRes = await fetch(doc.pdfUrl);
-    if (!pdfRes.ok && isCloudinaryConfigured()) {
-      cloudinary.config({
-        cloud_name: env.CLOUDINARY_CLOUD_NAME,
-        api_key: env.CLOUDINARY_API_KEY,
-        api_secret: env.CLOUDINARY_API_SECRET,
-        secure: true,
-      });
-      const signedUrl = cloudinary.utils.private_download_url(doc.publicId, 'pdf', {
-        resource_type: 'raw',
-        type: 'upload',
-      });
-      pdfRes = await fetch(signedUrl);
-    }
-
-    if (!pdfRes.ok) {
-      return new NextResponse(
-        'PDF delivery blocked by Cloudinary security settings. Enable "Allow delivery of PDF and ZIP files" in Cloudinary Console -> Settings -> Security.',
-        { status: 502 }
-      );
-    }
-
-    const arrayBuffer = await pdfRes.arrayBuffer();
-    return new NextResponse(arrayBuffer, {
+    const buffer = await loadEPaperPdfBuffer(doc);
+    return new NextResponse(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': disposition,
@@ -74,7 +34,8 @@ export async function GET(
       },
     });
   } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to load PDF';
     console.error('[GET ePaper File Error]', err);
-    return new NextResponse('Failed to load PDF', { status: 500 });
+    return new NextResponse(msg, { status: 502 });
   }
 }

@@ -28,7 +28,15 @@ export default function AdminLoginPage() {
           ...(requires2FA ? { totpCode } : {}),
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: { requires2FA?: boolean; success?: boolean; error?: string } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        setError(`Server returned ${res.status}. Please make sure the dev server is running.`);
+        setLoading(false);
+        return;
+      }
       if (data.requires2FA) {
         setRequires2FA(true);
         setLoading(false);

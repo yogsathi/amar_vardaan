@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
               "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://www.google-analytics.com",
               "media-src 'self' https://res.cloudinary.com",
               "frame-src 'self' https://res.cloudinary.com https://www.google.com https://maps.google.com https://www.youtube.com https://player.vimeo.com",
-              "connect-src 'self' https://www.google-analytics.com https://api.cloudinary.com",
+              "connect-src 'self' https://www.google-analytics.com https://api.cloudinary.com https://api.open-meteo.com https://api.bigdatacloud.net",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",

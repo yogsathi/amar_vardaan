@@ -19,6 +19,9 @@ import {
   Youtube,
   Instagram,
   Linkedin,
+  CloudSun,
+  ChevronDown,
+  LocateFixed,
 } from 'lucide-react';
 
 export interface NavCategory {
@@ -51,6 +54,64 @@ export interface HeaderSettingsProp {
   };
 }
 
+const INDIA_LOCATIONS: { state: string; stateHi: string; cities: { name: string; lat: number; lon: number }[] }[] = [
+  {
+    state: 'Uttar Pradesh',
+    stateHi: 'उत्तर प्रदेश',
+    cities: [
+      { name: 'Lucknow', lat: 26.8467, lon: 80.9462 },
+      { name: 'Kanpur', lat: 26.4499, lon: 80.3319 },
+      { name: 'Varanasi', lat: 25.3176, lon: 82.9739 },
+      { name: 'Prayagraj', lat: 25.4358, lon: 81.8463 },
+      { name: 'Noida', lat: 28.5355, lon: 77.391 },
+      { name: 'Agra', lat: 27.1767, lon: 78.0081 },
+      { name: 'Meerut', lat: 28.9845, lon: 77.7064 },
+    ],
+  },
+  {
+    state: 'Delhi NCR',
+    stateHi: 'दिल्ली एनसीआर',
+    cities: [
+      { name: 'New Delhi', lat: 28.6139, lon: 77.209 },
+      { name: 'Gurugram', lat: 28.4595, lon: 77.0266 },
+      { name: 'Ghaziabad', lat: 28.6692, lon: 77.4538 },
+    ],
+  },
+  {
+    state: 'Maharashtra',
+    stateHi: 'महाराष्ट्र',
+    cities: [
+      { name: 'Mumbai', lat: 19.076, lon: 72.8777 },
+      { name: 'Pune', lat: 18.5204, lon: 73.8567 },
+      { name: 'Nagpur', lat: 21.1458, lon: 79.0882 },
+    ],
+  },
+  {
+    state: 'Bihar',
+    stateHi: 'बिहार',
+    cities: [
+      { name: 'Patna', lat: 25.5941, lon: 85.1376 },
+      { name: 'Gaya', lat: 24.7914, lon: 85.0002 },
+    ],
+  },
+  {
+    state: 'Madhya Pradesh',
+    stateHi: 'मध्य प्रदेश',
+    cities: [
+      { name: 'Bhopal', lat: 23.2599, lon: 77.4126 },
+      { name: 'Indore', lat: 22.7196, lon: 75.8577 },
+    ],
+  },
+  {
+    state: 'Rajasthan',
+    stateHi: 'राजस्थान',
+    cities: [
+      { name: 'Jaipur', lat: 26.9124, lon: 75.7873 },
+      { name: 'Udaipur', lat: 24.5854, lon: 73.7125 },
+    ],
+  },
+];
+
 export function SiteHeader({
   categories,
   settings,
@@ -66,6 +127,10 @@ export function SiteHeader({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [loggedInUser, setLoggedInUser] = useState<{ name: string; role: string } | null>(null);
+  const [cityName, setCityName] = useState('Lucknow');
+  const [tempC, setTempC] = useState<string | null>(null);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [selectedState, setSelectedState] = useState('Uttar Pradesh');
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<
     { _id: string; title: string; slug: string; category?: { name: string } }[]
@@ -84,11 +149,72 @@ export function SiteHeader({
     hour12: true,
   }).format(new Date());
 
+  const fetchWeather = async (lat: number, lon: number, label?: string) => {
+    try {
+      const wRes = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`
+      );
+      const wData = await wRes.json();
+      if (wData?.current?.temperature_2m !== undefined) {
+        setTempC(`${Math.round(wData.current.temperature_2m)}°C`);
+      }
+      if (!label) {
+        const gRes = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
+        );
+        const gData = await gRes.json();
+        const detected = gData?.city || gData?.locality || gData?.principalSubdivision;
+        if (detected) {
+          setCityName(detected);
+          localStorage.setItem(
+            'av_user_location',
+            JSON.stringify({ name: detected, lat, lon })
+          );
+        }
+      } else {
+        setCityName(label);
+        localStorage.setItem('av_user_location', JSON.stringify({ name: label, lat, lon }));
+      }
+    } catch {
+      // Ignore network errors silently
+    }
+  };
+
+  const detectUserLocation = () => {
+    if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetchWeather(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => {
+          fetchWeather(26.8467, 80.9462, 'Lucknow');
+        },
+        { timeout: 6000 }
+      );
+    } else {
+      fetchWeather(26.8467, 80.9462, 'Lucknow');
+    }
+  };
+
   useEffect(() => {
     const savedLang = typeof window !== 'undefined' ? localStorage.getItem('av_lang') : null;
     if (savedLang === 'hi' || savedLang === 'en') {
       dispatch(setLang(savedLang));
     }
+    const savedLoc = typeof window !== 'undefined' ? localStorage.getItem('av_user_location') : null;
+    if (savedLoc) {
+      try {
+        const parsed = JSON.parse(savedLoc);
+        if (parsed.lat && parsed.lon) {
+          fetchWeather(parsed.lat, parsed.lon, parsed.name);
+        }
+      } catch {
+        detectUserLocation();
+      }
+    } else {
+      detectUserLocation();
+    }
+
     fetch('/api/auth/me')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -97,6 +223,7 @@ export function SiteHeader({
         }
       })
       .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
 
   const toggleLang = (next: 'en' | 'hi') => {
@@ -170,10 +297,21 @@ export function SiteHeader({
                 {nowFormatted} | Updated {timeFormatted} IST
               </span>
               <span className="hidden lg:inline text-neutral-300">|</span>
-              <span className="hidden lg:inline-flex items-center gap-1 text-neutral-700">
+              <button
+                type="button"
+                onClick={() => setLocationOpen((v) => !v)}
+                className="inline-flex items-center gap-1 font-semibold text-neutral-800 hover:text-[#c8102e]"
+                title={lang === 'hi' ? 'अपना शहर बदलें' : 'Change location'}
+              >
                 <MapPin className="h-3 w-3 text-[#c8102e]" />
-                Lucknow
-              </span>
+                <span>{cityName}</span>
+                {tempC && (
+                  <span className="inline-flex items-center gap-0.5 text-neutral-600 font-medium">
+                    <CloudSun className="h-3 w-3 text-amber-500 ml-0.5" />
+                    {tempC}
+                  </span>
+                )}
+              </button>
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
@@ -300,7 +438,16 @@ export function SiteHeader({
             </Link>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLocationOpen((v) => !v)}
+              className="hidden md:inline-flex items-center gap-1 rounded border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-xs font-bold text-neutral-800 hover:border-[#c8102e] hover:text-[#c8102e]"
+            >
+              <MapPin className="h-3 w-3 text-[#c8102e]" />
+              <span>{lang === 'hi' ? 'राज्य / शहर' : 'State / City'}</span>
+              <ChevronDown className="h-3 w-3" />
+            </button>
             <Link
               href="/breaking"
               className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-2.5 py-1 text-xs font-bold text-neutral-900 hover:border-[#c8102e] hover:text-[#c8102e]"
@@ -346,6 +493,75 @@ export function SiteHeader({
                 {item.title}
               </Link>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* State & City Location Filter Bar */}
+      {locationOpen && (
+        <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-4">
+          <div className="mx-auto max-w-5xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase text-neutral-700">
+                {lang === 'hi'
+                  ? 'राज्य और शहर के अनुसार खबरें व मौसम चुनें'
+                  : 'Filter News & Weather by State / City'}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    detectUserLocation();
+                    setLocationOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1 rounded bg-[#c8102e] px-3 py-1 text-xs font-bold text-white hover:bg-[#9e0c24]"
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  {lang === 'hi' ? 'मेरी वर्तमान लोकेशन' : 'Detect My Location'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLocationOpen(false)}
+                  className="rounded border border-neutral-300 bg-white p-1 text-neutral-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {INDIA_LOCATIONS.map((loc) => (
+                <button
+                  key={loc.state}
+                  type="button"
+                  onClick={() => setSelectedState(loc.state)}
+                  className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                    selectedState === loc.state
+                      ? 'bg-neutral-950 text-white'
+                      : 'bg-white border border-neutral-300 text-neutral-700 hover:border-[#c8102e]'
+                  }`}
+                >
+                  {lang === 'hi' ? loc.stateHi : loc.state}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {INDIA_LOCATIONS.find((l) => l.state === selectedState)?.cities.map((c) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  onClick={() => {
+                    fetchWeather(c.lat, c.lon, c.name);
+                    setLocationOpen(false);
+                    router.push(`/search?q=${encodeURIComponent(c.name)}`);
+                  }}
+                  className="rounded border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:border-[#c8102e] hover:text-[#c8102e]"
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
