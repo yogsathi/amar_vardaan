@@ -1,21 +1,27 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { getRoleLabel, type UserRole } from '@/lib/rbac';
-import { UserPlus, Trash2, ShieldCheck } from 'lucide-react';
+import { UserPlus, Trash2, ShieldCheck, Edit } from 'lucide-react';
 
 interface UserRow {
   _id: string;
   name: string;
   email: string;
   role: UserRole;
+  city?: string;
+  bio?: string;
   isActive: boolean;
+  approvalStatus?: 'approved' | 'pending' | 'rejected';
   twoFactorEnabled: boolean;
 }
 
 export default function AdminUsersPage() {
+  const router = useRouter();
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -24,6 +30,7 @@ export default function AdminUsersPage() {
     bio: '',
   });
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   // 2FA state for logged-in user
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -40,9 +47,48 @@ export default function AdminUsersPage() {
     load();
   }, []);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ name: '', email: '', password: '', role: 'author', bio: '' });
+    setError('');
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccessMsg('');
+
+    if (editingId) {
+      const payload: Record<string, unknown> = {
+        name: form.name,
+        email: form.email,
+        role: form.role,
+        bio: form.bio,
+      };
+      if (form.password.trim()) {
+        payload.password = form.password.trim();
+      }
+      const res = await fetch(`/api/users/${editingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.error || 'Could not update user');
+        return;
+      }
+      if (data.data?.requiresRelogin) {
+        router.push('/admin/login');
+        router.refresh();
+        return;
+      }
+      setSuccessMsg('Account updated successfully!');
+      resetForm();
+      load();
+      return;
+    }
+
     const res = await fetch('/api/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -53,8 +99,22 @@ export default function AdminUsersPage() {
       setError(data.error || 'Could not create user');
       return;
     }
-    setForm({ name: '', email: '', password: '', role: 'author', bio: '' });
+    setSuccessMsg('Staff account created!');
+    resetForm();
     load();
+  };
+
+  const handleEditClick = (u: UserRow) => {
+    setEditingId(u._id);
+    setError('');
+    setSuccessMsg('');
+    setForm({
+      name: u.name,
+      email: u.email,
+      password: '',
+      role: u.role,
+      bio: u.bio || '',
+    });
   };
 
   const toggleActive = async (u: UserRow) => {
@@ -111,11 +171,13 @@ export default function AdminUsersPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-4 space-y-6">
           <form
-            onSubmit={handleCreate}
+            onSubmit={handleSubmit}
+            autoComplete="off"
             className="rounded border border-neutral-200 bg-white p-5 space-y-3"
           >
             <h2 className="flex items-center gap-2 font-serif text-lg font-bold">
-              <UserPlus className="h-5 w-5 text-[#c8102e]" /> Create Staff Account
+              <UserPlus className="h-5 w-5 text-[#c8102e]" />
+              {editingId ? 'Edit Staff / Admin Account' : 'Create Staff Account'}
             </h2>
             <input
               type="text"
@@ -128,6 +190,7 @@ export default function AdminUsersPage() {
             <input
               type="email"
               required
+              autoComplete="off"
               placeholder="Email Address *"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -135,9 +198,14 @@ export default function AdminUsersPage() {
             />
             <input
               type="password"
-              required
-              minLength={8}
-              placeholder="Initial Password (min 8 chars) *"
+              required={!editingId}
+              minLength={editingId && !form.password ? undefined : 8}
+              autoComplete="new-password"
+              placeholder={
+                editingId
+                  ? 'New Password (leave blank to keep current)'
+                  : 'Initial Password (min 8 chars) *'
+              }
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
@@ -161,12 +229,24 @@ export default function AdminUsersPage() {
               className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
             />
             {error && <p className="text-xs text-red-600">{error}</p>}
-            <button
-              type="submit"
-              className="w-full rounded bg-[#c8102e] py-2 text-sm font-bold text-white hover:bg-[#9e0c24]"
-            >
-              Create Account
-            </button>
+            {successMsg && <p className="text-xs text-emerald-700 font-medium">{successMsg}</p>}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                className="flex-1 rounded bg-[#c8102e] py-2 text-sm font-bold text-white hover:bg-[#9e0c24]"
+              >
+                {editingId ? 'Update Account' : 'Create Account'}
+              </button>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="rounded border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
 
           {/* 2FA Setup Card */}
@@ -233,21 +313,41 @@ export default function AdminUsersPage() {
                     {u.twoFactorEnabled ? 'Enabled' : 'Off'}
                   </td>
                   <td className="px-4 py-3">
+                    {u.approvalStatus === 'pending' && !u.isActive ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(u)}
+                        className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 hover:bg-emerald-600 hover:text-white"
+                        title="Click to Approve Account"
+                      >
+                        Pending &bull; Approve
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(u)}
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                          u.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {u.isActive ? 'Active' : 'Disabled'}
+                      </button>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right space-x-2">
                     <button
                       type="button"
-                      onClick={() => toggleActive(u)}
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                        u.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
-                      }`}
+                      onClick={() => handleEditClick(u)}
+                      className="text-neutral-600 hover:text-[#c8102e]"
+                      title="Edit account"
                     >
-                      {u.isActive ? 'Active' : 'Disabled'}
+                      <Edit className="inline h-4 w-4" />
                     </button>
-                  </td>
-                  <td className="px-4 py-3 text-right">
                     <button
                       type="button"
                       onClick={() => handleDelete(u._id)}
                       className="text-neutral-500 hover:text-red-700"
+                      title="Delete account"
                     >
                       <Trash2 className="inline h-4 w-4" />
                     </button>

@@ -1,7 +1,8 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { User } from '@/models/User';
 import { requireAuth, jsonSuccess, jsonError } from '@/lib/apiHelpers';
+import { ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME } from '@/lib/auth';
 import { userUpdateSchema } from '@/lib/validations';
 import { hashPassword } from '@/lib/password';
 import { logActivity } from '@/lib/audit';
@@ -34,6 +35,14 @@ export async function PUT(
     }
 
     if (parsed.data.name !== undefined) target.name = parsed.data.name;
+    if (parsed.data.email !== undefined) {
+      const normalizedEmail = parsed.data.email.toLowerCase().trim();
+      if (normalizedEmail !== target.email) {
+        const conflict = await User.exists({ email: normalizedEmail, _id: { $ne: target._id } });
+        if (conflict) return jsonError('Another user already uses this email', 409);
+        target.email = normalizedEmail;
+      }
+    }
     if (parsed.data.role !== undefined) target.role = parsed.data.role;
     if (parsed.data.bio !== undefined) target.bio = parsed.data.bio;
     if (parsed.data.avatar !== undefined) target.avatar = parsed.data.avatar;
@@ -42,6 +51,9 @@ export async function PUT(
         return jsonError('You cannot deactivate your own account', 400);
       }
       target.isActive = parsed.data.isActive;
+      if (parsed.data.isActive) {
+        target.approvalStatus = 'approved';
+      }
     }
     if (parsed.data.socialLinks !== undefined) target.socialLinks = parsed.data.socialLinks;
     if (parsed.data.password) {
@@ -62,15 +74,29 @@ export async function PUT(
       severity: 'security',
     });
 
-    return jsonSuccess({
-      user: {
-        _id: target._id,
-        name: target.name,
-        email: target.email,
-        role: target.role,
-        isActive: target.isActive,
+    const isSelfPasswordChange =
+      Boolean(parsed.data.password) && String(target._id) === ctx.user.sub;
+
+    const response = NextResponse.json({
+      success: true,
+      data: {
+        requiresRelogin: isSelfPasswordChange,
+        user: {
+          _id: target._id,
+          name: target.name,
+          email: target.email,
+          role: target.role,
+          isActive: target.isActive,
+        },
       },
     });
+
+    if (isSelfPasswordChange) {
+      response.cookies.delete(ACCESS_COOKIE_NAME);
+      response.cookies.delete(REFRESH_COOKIE_NAME);
+    }
+
+    return response;
   } catch (err) {
     console.error('[PUT User Error]', err);
     return jsonError('Failed to update user', 500);

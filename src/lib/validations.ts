@@ -85,6 +85,7 @@ export const userCreateSchema = z.object({
 
 export const userUpdateSchema = z.object({
   name: z.string().min(2).max(120).optional(),
+  email: z.string().email().optional(),
   role: z.enum(['super_admin', 'admin', 'editor', 'author', 'reporter']).optional(),
   bio: z.string().max(1000).optional(),
   avatar: z.string().max(500).optional(),

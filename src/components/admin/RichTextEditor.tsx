@@ -12,8 +12,10 @@ import {
   Heading3,
   Link as LinkIcon,
   Image as ImageIcon,
+  Video as VideoIcon,
   Code,
 } from 'lucide-react';
+import { MediaPickerModal } from './MediaPickerModal';
 
 export function RichTextEditor({
   value,
@@ -24,6 +26,8 @@ export function RichTextEditor({
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const [htmlMode, setHtmlMode] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [mediaInitialType, setMediaInitialType] = useState<'image' | 'video'>('image');
 
   const exec = (command: string, val?: string) => {
     document.execCommand(command, false, val);
@@ -37,9 +41,32 @@ export function RichTextEditor({
     if (url) exec('createLink', url);
   };
 
-  const insertImage = () => {
-    const url = prompt('Enter Image URL (or paste from Media Library)');
-    if (url) exec('insertImage', url);
+  const handleInsertMedia = (
+    url: string,
+    alt?: string,
+    resourceType: 'image' | 'video' = 'image'
+  ) => {
+    let htmlToInsert = '';
+    if (resourceType === 'video') {
+      if (url.includes('youtube.com') || url.includes('vimeo.com')) {
+        const embedUrl = url.includes('watch?v=')
+          ? url.replace('watch?v=', 'embed/')
+          : url;
+        htmlToInsert = `<p><iframe src="${embedUrl}" width="100%" height="380" frameborder="0" allowfullscreen="true"></iframe></p>`;
+      } else {
+        htmlToInsert = `<p><video controls src="${url}" style="width:100%;max-height:420px;border-radius:6px;"></video></p>`;
+      }
+    } else {
+      htmlToInsert = `<p><img src="${url}" alt="${(alt || '').replace(/"/g, '&quot;')}" /></p>`;
+    }
+
+    if (editorRef.current) {
+      editorRef.current.focus();
+      document.execCommand('insertHTML', false, htmlToInsert);
+      onChange(editorRef.current.innerHTML);
+    } else {
+      onChange(`${value}\n${htmlToInsert}`);
+    }
   };
 
   return (
@@ -119,11 +146,25 @@ export function RichTextEditor({
         </button>
         <button
           type="button"
-          onClick={insertImage}
+          onClick={() => {
+            setMediaInitialType('image');
+            setMediaOpen(true);
+          }}
           className="rounded p-1.5 hover:bg-neutral-200"
-          title="Insert Image URL"
+          title="Insert Image from Media Library"
         >
           <ImageIcon className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMediaInitialType('video');
+            setMediaOpen(true);
+          }}
+          className="rounded p-1.5 hover:bg-neutral-200"
+          title="Insert Video from Media Library"
+        >
+          <VideoIcon className="h-4 w-4" />
         </button>
         <button
           type="button"
@@ -154,6 +195,12 @@ export function RichTextEditor({
           className="editorial-prose min-h-[320px] p-4 focus:outline-none"
         />
       )}
+      <MediaPickerModal
+        open={mediaOpen}
+        initialType={mediaInitialType}
+        onClose={() => setMediaOpen(false)}
+        onSelect={handleInsertMedia}
+      />
     </div>
   );
 }

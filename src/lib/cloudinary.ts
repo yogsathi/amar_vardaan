@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
+import sharp from 'sharp';
 import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
@@ -64,13 +65,35 @@ export async function uploadMediaFile(
 
   const resourceType: 'image' | 'video' = isVideo ? 'video' : 'image';
 
+  // Convert non-animated images to WebP automatically
+  let finalBuffer = buffer;
+  let finalFormat = path.extname(originalFilename).toLowerCase().replace('.', '') || 'bin';
+  let width: number | undefined;
+  let height: number | undefined;
+
+  if (isImage && mimeType !== 'image/gif') {
+    try {
+      const converted = await sharp(buffer)
+        .rotate()
+        .resize({ width: 1600, withoutEnlargement: true })
+        .webp({ quality: 78, effort: 4 })
+        .toBuffer({ resolveWithObject: true });
+      finalBuffer = converted.data;
+      finalFormat = 'webp';
+      width = converted.info.width;
+      height = converted.info.height;
+    } catch (err) {
+      console.warn('[WebP Conversion Fallback]', err);
+    }
+  }
+
   if (isCloudinaryConfigured()) {
     return new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
           folder: 'amar-vardan-magazine',
           resource_type: resourceType,
-          transformation: isImage ? [{ quality: 'auto', fetch_format: 'auto' }] : undefined,
+          ...(isImage ? { format: 'webp', transformation: [{ quality: 'auto' }] } : {}),
         },
         (error, result) => {
           if (error || !result) {
@@ -80,31 +103,35 @@ export async function uploadMediaFile(
             url: result.secure_url,
             publicId: result.public_id,
             resourceType,
-            format: result.format,
-            width: result.width,
-            height: result.height,
+            format: result.format || finalFormat,
+            width: result.width || width,
+            height: result.height || height,
             sizeBytes: result.bytes,
           });
         }
       );
-      stream.end(buffer);
+      stream.end(finalBuffer);
     });
   }
 
-  // Local fallback storage in public/uploads for development when Cloudinary is not configured
-  const ext = path.extname(originalFilename).toLowerCase() || (isVideo ? '.mp4' : '.jpg');
+  // Local fallback storage in public/uploads
+  const ext = isVideo
+    ? path.extname(originalFilename).toLowerCase() || '.mp4'
+    : `.${finalFormat}`;
   const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
   const uploadDir = path.join(process.cwd(), 'public', 'uploads');
   await fs.mkdir(uploadDir, { recursive: true });
   const filePath = path.join(uploadDir, safeName);
-  await fs.writeFile(filePath, buffer);
+  await fs.writeFile(filePath, finalBuffer);
 
   return {
     url: `/uploads/${safeName}`,
     publicId: `local/${safeName}`,
     resourceType,
-    format: ext.replace('.', ''),
-    sizeBytes: buffer.byteLength,
+    format: finalFormat,
+    width,
+    height,
+    sizeBytes: finalBuffer.byteLength,
   };
 }
 
@@ -119,4 +146,51 @@ export async function deleteMediaFile(publicId: string, resourceType: 'image' | 
   if (isCloudinaryConfigured()) {
     await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
   }
+}
+
+export async function uploadPdfFile(
+  buffer: Buffer,
+  mimeType: string,
+  originalFilename: string
+): Promise<{ url: string; publicId: string; sizeBytes: number }> {
+  if (mimeType !== 'application/pdf' && !originalFilename.toLowerCase().endsWith('.pdf')) {
+    throw new Error('Only PDF files are allowed.');
+  }
+  if (buffer.byteLength > 50 * 1024 * 1024) {
+    throw new Error('PDF exceeds maximum allowed size of 50MB.');
+  }
+
+  if (isCloudinaryConfigured()) {
+    return new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'amar-vardan-epaper',
+          resource_type: 'raw',
+          format: 'pdf',
+        },
+        (error, result) => {
+          if (error || !result) {
+            return reject(error || new Error('Cloudinary PDF upload failed'));
+          }
+          resolve({
+            url: result.secure_url,
+            publicId: result.public_id,
+            sizeBytes: result.bytes,
+          });
+        }
+      );
+      stream.end(buffer);
+    });
+  }
+
+  const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.pdf`;
+  const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'epaper');
+  await fs.mkdir(uploadDir, { recursive: true });
+  await fs.writeFile(path.join(uploadDir, safeName), buffer);
+
+  return {
+    url: `/uploads/epaper/${safeName}`,
+    publicId: `local/epaper/${safeName}`,
+    sizeBytes: buffer.byteLength,
+  };
 }

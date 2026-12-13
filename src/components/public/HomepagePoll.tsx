@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store/store';
 import { BarChart2 } from 'lucide-react';
 
 interface PollOption {
@@ -15,6 +17,8 @@ export function HomepagePoll({
   question: string;
   initialOptions: PollOption[];
 }) {
+  const lang = useSelector((state: RootState) => state.ui.lang);
+  const hi = lang === 'hi';
   const [options, setOptions] = useState<PollOption[]>(initialOptions);
   const [votedIndex, setVotedIndex] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -48,9 +52,11 @@ export function HomepagePoll({
       <div className="flex items-center gap-2 mb-3">
         <span className="inline-flex items-center gap-1 rounded bg-[#c8102e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
           <BarChart2 className="h-3 w-3" />
-          Poll
+          {hi ? 'जनमत सर्वेक्षण' : 'Poll'}
         </span>
-        <span className="text-xs font-bold text-neutral-900">Vote &amp; Share Your View &gt;</span>
+        <span className="text-xs font-bold text-neutral-900">
+          {hi ? 'अपनी राय दें >' : 'Vote & Share Your View >'}
+        </span>
       </div>
 
       <p className="text-sm font-bold leading-snug text-neutral-950">{question}</p>
@@ -88,7 +94,7 @@ export function HomepagePoll({
       </div>
 
       <p className="mt-3 text-[11px] text-neutral-500">
-        {totalVotes.toLocaleString()} votes recorded
+        {totalVotes.toLocaleString()} {hi ? 'मत दर्ज किए गए' : 'votes recorded'}
       </p>
     </div>
   );

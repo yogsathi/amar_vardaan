@@ -26,6 +26,11 @@ export const metadata: Metadata = {
   },
   description:
     'Read breaking news, national and international headlines, politics, business, technology, sports, and in-depth editorial stories on Amar Vardan Magazine.',
+  icons: {
+    icon: '/images/amar-vardan-logo.jpg',
+    shortcut: '/images/amar-vardan-logo.jpg',
+    apple: '/images/amar-vardan-logo.jpg',
+  },
   alternates: {
     types: {
       'application/rss+xml': `${env.SITE_URL}/rss.xml`,

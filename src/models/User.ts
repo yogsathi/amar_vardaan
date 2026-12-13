@@ -23,6 +23,8 @@ export interface IUser extends Document {
     instagram?: string;
   };
   isActive: boolean;
+  approvalStatus: 'approved' | 'pending' | 'rejected';
+  city: string;
   twoFactorEnabled: boolean;
   twoFactorSecret?: string;
   failedLoginAttempts: number;
@@ -55,6 +57,13 @@ const UserSchema = new Schema<IUser>(
       instagram: { type: String, default: '' },
     },
     isActive: { type: Boolean, default: true, index: true },
+    approvalStatus: {
+      type: String,
+      enum: ['approved', 'pending', 'rejected'],
+      default: 'approved',
+      index: true,
+    },
+    city: { type: String, default: '', maxlength: 120 },
     twoFactorEnabled: { type: Boolean, default: false },
     twoFactorSecret: { type: String, select: false },
     failedLoginAttempts: { type: Number, default: 0 },

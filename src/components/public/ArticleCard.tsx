@@ -45,7 +45,7 @@ export function ArticleCard({
         </div>
         <Link
           href={`/news/${article.slug}`}
-          className="h-20 w-32 sm:h-24 sm:w-40 shrink-0 overflow-hidden rounded-md bg-neutral-100"
+          className="h-20 w-24 sm:h-24 sm:w-40 shrink-0 overflow-hidden rounded-md bg-neutral-100"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

@@ -9,6 +9,7 @@ import { ArticleCard, type ArticleCardData } from '@/components/public/ArticleCa
 import { AdSlot } from '@/components/public/AdSlot';
 import { AudioBriefingPlayer } from '@/components/public/AudioBriefingPlayer';
 import { HomepagePoll } from '@/components/public/HomepagePoll';
+import { T, CatName } from '@/components/public/TranslatedText';
 import { env } from '@/lib/env';
 import { ensureSeedData } from '@/lib/seedData';
 import { ArrowRight, ChevronRight, Flame, Camera, PlayCircle } from 'lucide-react';
@@ -229,6 +230,14 @@ export default async function HomePage() {
   const leftBriefs = latest
     .filter((a) => a._id !== lead?._id && a._id !== leftTop?._id)
     .slice(0, 4);
+  const leftExtraBriefs = latest
+    .filter(
+      (a) =>
+        a._id !== lead?._id &&
+        a._id !== leftTop?._id &&
+        !leftBriefs.some((b) => b._id === a._id)
+    )
+    .slice(0, 3);
   const centerFeed = latest
     .filter(
       (a) =>
@@ -237,6 +246,7 @@ export default async function HomePage() {
         !leftBriefs.some((b) => b._id === a._id)
     )
     .slice(0, 5);
+  const centerBottomFeed = trending.slice(0, 3);
 
   const leadImg =
     lead?.featuredImage ||
@@ -291,7 +301,7 @@ export default async function HomePage() {
                           href={`/category/${brief.category.slug}`}
                           className="block text-[11px] font-bold text-[#c8102e] mb-1"
                         >
-                          {brief.category.name}
+                          <CatName name={brief.category.name} slug={brief.category.slug} />
                         </Link>
                       )}
                       <h3 className="text-[14px] font-medium leading-snug text-neutral-900 group-hover:text-[#c8102e]">
@@ -300,19 +310,36 @@ export default async function HomePage() {
                     </article>
                   ))}
 
-                  <div className="pt-4">
+                  <div className="pt-4 pb-4">
                     <div className="rounded-lg border border-red-100 bg-red-50/40 p-4 text-center">
                       <p className="text-xs font-bold text-neutral-800">
-                        Stay Updated on Latest News
+                        <T k="stayUpdated" />
                       </p>
                       <Link
                         href="/breaking"
                         className="mt-2.5 inline-block w-full rounded bg-[#c8102e] py-2 text-xs font-bold text-white hover:bg-[#9e0c24]"
                       >
-                        Watch Now
+                        <T k="watchNow" />
                       </Link>
                     </div>
                   </div>
+
+                  {/* Additional Left Briefs to balance column height */}
+                  {(leftExtraBriefs.length > 0 ? leftExtraBriefs : trending.slice(0, 3)).map((brief) => (
+                    <article key={`left-ext-${brief._id}`} className="py-3.5 group">
+                      {brief.category && (
+                        <Link
+                          href={`/category/${brief.category.slug}`}
+                          className="block text-[11px] font-bold text-[#c8102e] mb-1"
+                        >
+                          <CatName name={brief.category.name} slug={brief.category.slug} />
+                        </Link>
+                      )}
+                      <h3 className="text-[14px] font-medium leading-snug text-neutral-900 group-hover:text-[#c8102e]">
+                        <Link href={`/news/${brief.slug}`}>{brief.title}</Link>
+                      </h3>
+                    </article>
+                  ))}
                 </div>
 
                 {/* CENTER COLUMN: Headline ABOVE large rounded hero image + Broadsheet rows */}
@@ -351,16 +378,27 @@ export default async function HomePage() {
                       fallbackHeadlines={latest.slice(0, 4).map((a) => a.title)}
                     />
                   )}
+
+                  {/* Additional Center Stories below Audio Player to balance column height */}
+                  {centerBottomFeed.length > 0 && (
+                    <div className="mt-5 divide-y divide-neutral-200 border-t border-neutral-200">
+                      {centerBottomFeed.map((art) => (
+                        <ArticleCard key={`center-btm-${art._id}`} article={art} variant="broadsheet" />
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* RIGHT COLUMN: Advertisement + Featured Videos + Most Read */}
                 <div className="lg:col-span-3 order-3 space-y-6">
                   <div className="text-center">
-                    <span className="mb-1 block text-[11px] text-neutral-400">Advertisement</span>
+                    <span className="mb-1 block text-[11px] text-neutral-400">
+                      <T k="advertisement" />
+                    </span>
                     <AdSlot placement="sidebar" />
                     <div className="mt-1 rounded bg-neutral-200/70 min-h-[210px] flex items-center justify-center text-xs text-neutral-500 border border-neutral-200">
                       <Link href="/advertise" className="hover:text-[#c8102e] px-4 text-center">
-                        Advertise with Amar Vardan Magazine
+                        <T k="advertiseWithUs" />
                       </Link>
                     </div>
                   </div>
@@ -370,7 +408,7 @@ export default async function HomePage() {
                       <div className="flex items-center justify-between mb-3">
                         <h2 className="flex items-center gap-1 text-base font-extrabold text-neutral-950">
                           <Link href="/video-gallery" className="hover:text-[#c8102e] inline-flex items-center">
-                            Featured Videos <ChevronRight className="h-4 w-4" />
+                            <T k="featuredVideos" /> <ChevronRight className="h-4 w-4" />
                           </Link>
                         </h2>
                       </div>
@@ -427,10 +465,10 @@ export default async function HomePage() {
                   <div className="rounded border border-neutral-200 bg-neutral-50 p-3.5">
                     <div className="flex items-center justify-between border-b border-neutral-200 pb-1.5 mb-1">
                       <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#c8102e]">
-                        Most Read
+                        <T k="mostRead" />
                       </h2>
                       <Link href="/latest" className="text-[11px] font-semibold text-neutral-600 hover:text-[#c8102e]">
-                        More &rarr;
+                        <T k="more" /> &rarr;
                       </Link>
                     </div>
                     <div className="divide-y divide-neutral-200">
@@ -457,7 +495,9 @@ export default async function HomePage() {
         {/* 2. TRENDING NEWS PILL STRIP (Screenshot 2 & 3) */}
         {allTags.length > 0 && (
           <section className="mt-8 flex items-center gap-3 overflow-x-auto no-scrollbar py-2">
-            <span className="shrink-0 text-xs font-bold text-neutral-900">Trending News</span>
+            <span className="shrink-0 text-xs font-bold text-neutral-900">
+              <T k="trendingNews" />
+            </span>
             {allTags.map((tag) => (
               <Link
                 key={tag}
@@ -486,7 +526,7 @@ export default async function HomePage() {
                       href={`/category/${sec.categorySlug}`}
                       className="inline-flex items-center hover:text-[#c8102e]"
                     >
-                      {sec.title} <ChevronRight className="h-4 w-4" />
+                      <CatName name={sec.title} slug={sec.categorySlug} /> <ChevronRight className="h-4 w-4" />
                     </Link>
                   </h2>
                   {topItem && (
@@ -537,7 +577,7 @@ export default async function HomePage() {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-xl font-extrabold text-neutral-950">
                 <Link href="/latest" className="inline-flex items-center hover:text-[#c8102e]">
-                  Editorial &amp; Top Stories <ChevronRight className="h-5 w-5" />
+                  <T k="editorialTop" /> <ChevronRight className="h-5 w-5" />
                 </Link>
               </h2>
             </div>
@@ -566,7 +606,7 @@ export default async function HomePage() {
                     <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-neutral-950 mb-2">
                       <Camera className="h-4 w-4 text-[#c8102e]" />
                       <Link href="/photo-gallery" className="hover:text-[#c8102e]">
-                        Photo Gallery &gt;
+                        <T k="photoGallery" /> &gt;
                       </Link>
                     </h3>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -602,13 +642,13 @@ export default async function HomePage() {
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-xl font-extrabold text-[#c8102e]">
                   <Flame className="h-5 w-5" />
-                  Breaking &amp; Developing
+                  <T k="breakingDeveloping" />
                 </h2>
                 <Link
                   href="/breaking"
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#c8102e] hover:underline"
                 >
-                  View All <ArrowRight className="h-3.5 w-3.5" />
+                  <T k="viewAll" /> <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -627,7 +667,7 @@ export default async function HomePage() {
             <section>
               <h2 className="mb-4 text-lg font-extrabold text-neutral-950">
                 <Link href="/latest" className="inline-flex items-center hover:text-[#c8102e]">
-                  Latest Highlights <ChevronRight className="h-4 w-4" />
+                  <T k="latestHighlights" /> <ChevronRight className="h-4 w-4" />
                 </Link>
               </h2>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -659,7 +699,7 @@ export default async function HomePage() {
         {allTags.length > 0 && (
           <section className="mt-8 flex items-center gap-2.5 overflow-x-auto no-scrollbar border-t border-neutral-200 pt-5">
             <span className="shrink-0 rounded bg-neutral-200 px-2.5 py-1 text-xs font-bold text-neutral-800">
-              In Focus
+              <T k="inFocus" />
             </span>
             {allTags.map((tag) => (
               <Link

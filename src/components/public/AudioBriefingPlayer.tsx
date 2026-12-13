@@ -94,7 +94,7 @@ export function AudioBriefingPlayer({
     <div className="mt-5 rounded-xl border border-red-100 bg-red-50/60 p-4">
       {audioUrl && <audio ref={audioRef} src={audioUrl} preload="metadata" />}
       <p className="text-xs font-extrabold text-neutral-900">{title}</p>
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           type="button"
           onClick={() => skip(-10)}

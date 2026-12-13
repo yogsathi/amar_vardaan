@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { Upload, Trash2, Copy, Camera } from 'lucide-react';
+import { MediaPickerModal } from '@/components/admin/MediaPickerModal';
+import { Upload, Trash2, Copy, Camera, Image as ImageIcon, Video as VideoIcon } from 'lucide-react';
 
 interface MediaDoc {
   _id: string;
@@ -27,6 +28,7 @@ export default function AdminMediaPage() {
   const [gallery, setGallery] = useState<GalleryDoc[]>([]);
   const [q, setQ] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState<'thumbnail' | 'video' | null>(null);
 
   const [galleryForm, setGalleryForm] = useState({
     title: '',
@@ -204,21 +206,43 @@ export default function AdminMediaPage() {
               <option value="photo">Photo Gallery</option>
               <option value="video">Video News</option>
             </select>
-            <input
-              type="text"
-              required
-              placeholder="Thumbnail Image URL *"
-              value={galleryForm.thumbnailUrl}
-              onChange={(e) => setGalleryForm({ ...galleryForm, thumbnailUrl: e.target.value })}
-              className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Video URL / YouTube Embed URL"
-              value={galleryForm.mediaUrl}
-              onChange={(e) => setGalleryForm({ ...galleryForm, mediaUrl: e.target.value })}
-              className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
-            />
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setPickerTarget('thumbnail')}
+                className="inline-flex w-full items-center justify-center gap-2 rounded bg-neutral-900 py-2 text-xs font-bold uppercase text-white hover:bg-[#c8102e]"
+              >
+                <ImageIcon className="h-4 w-4" />
+                Select / Upload Thumbnail (WebP)
+              </button>
+              <input
+                type="text"
+                required
+                placeholder="Thumbnail Image URL *"
+                value={galleryForm.thumbnailUrl}
+                onChange={(e) => setGalleryForm({ ...galleryForm, thumbnailUrl: e.target.value })}
+                className="w-full rounded border border-neutral-300 px-3 py-1.5 text-xs"
+              />
+            </div>
+            {galleryForm.type === 'video' && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('video')}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded border border-neutral-900 py-2 text-xs font-bold uppercase text-neutral-900 hover:bg-neutral-900 hover:text-white"
+                >
+                  <VideoIcon className="h-4 w-4" />
+                  Select / Upload Video from Media
+                </button>
+                <input
+                  type="text"
+                  placeholder="Video URL / YouTube Embed URL"
+                  value={galleryForm.mediaUrl}
+                  onChange={(e) => setGalleryForm({ ...galleryForm, mediaUrl: e.target.value })}
+                  className="w-full rounded border border-neutral-300 px-3 py-1.5 text-xs"
+                />
+              </div>
+            )}
             <textarea
               rows={2}
               placeholder="Description"
@@ -260,6 +284,18 @@ export default function AdminMediaPage() {
           </div>
         </div>
       )}
+      <MediaPickerModal
+        open={pickerTarget !== null}
+        initialType={pickerTarget === 'video' ? 'video' : 'image'}
+        onClose={() => setPickerTarget(null)}
+        onSelect={(url) => {
+          if (pickerTarget === 'thumbnail') {
+            setGalleryForm((prev) => ({ ...prev, thumbnailUrl: url }));
+          } else if (pickerTarget === 'video') {
+            setGalleryForm((prev) => ({ ...prev, mediaUrl: url }));
+          }
+        }}
+      />
     </AdminShell>
   );
 }

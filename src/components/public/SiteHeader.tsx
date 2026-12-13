@@ -3,6 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useDispatch, useSelector } from 'react-redux';
+import type { RootState } from '@/store/store';
+import { setLang } from '@/store/uiSlice';
+import { translateCategory } from '@/lib/i18n';
 import {
   Search,
   Menu,
@@ -57,8 +61,11 @@ export function SiteHeader({
   inTheNews?: InTheNewsItem[];
 }) {
   const router = useRouter();
+  const dispatch = useDispatch();
+  const lang = useSelector((state: RootState) => state.ui.lang);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState<{ name: string; role: string } | null>(null);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<
     { _id: string; title: string; slug: string; category?: { name: string } }[]
@@ -76,6 +83,26 @@ export function SiteHeader({
     minute: '2-digit',
     hour12: true,
   }).format(new Date());
+
+  useEffect(() => {
+    const savedLang = typeof window !== 'undefined' ? localStorage.getItem('av_lang') : null;
+    if (savedLang === 'hi' || savedLang === 'en') {
+      dispatch(setLang(savedLang));
+    }
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.data?.user) {
+          setLoggedInUser({ name: d.data.user.name, role: d.data.user.role });
+        }
+      })
+      .catch(() => {});
+  }, [dispatch]);
+
+  const toggleLang = (next: 'en' | 'hi') => {
+    dispatch(setLang(next));
+    if (typeof window !== 'undefined') localStorage.setItem('av_lang', next);
+  };
 
   useEffect(() => {
     if (!searchOpen || query.trim().length < 2) {
@@ -114,7 +141,26 @@ export function SiteHeader({
                 Edition <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 font-bold">IN</span>
               </span>
               <span className="text-neutral-300">|</span>
-              <span className="hidden sm:inline text-neutral-700">English</span>
+              <div className="inline-flex items-center rounded border border-neutral-300 bg-neutral-50 p-0.5 text-[10px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => toggleLang('en')}
+                  className={`rounded px-1.5 py-0.5 ${
+                    lang === 'en' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleLang('hi')}
+                  className={`rounded px-1.5 py-0.5 ${
+                    lang === 'hi' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
+                  }`}
+                >
+                  हिन्दी
+                </button>
+              </div>
               <span className="hidden sm:inline text-neutral-300">|</span>
               <span className="hidden md:inline">
                 {nowFormatted} | Updated {timeFormatted} IST
@@ -131,21 +177,21 @@ export function SiteHeader({
                 href="/epaper"
                 className="hidden sm:inline-block rounded border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-800 hover:border-[#c8102e] hover:text-[#c8102e]"
               >
-                Read ePaper
+                {lang === 'hi' ? 'ई-पेपर पढ़ें' : 'Read ePaper'}
               </Link>
               {settings.showNewsletterBtn && (
                 <Link
                   href="/#newsletter"
                   className="rounded bg-[#c8102e] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#9e0c24] transition-colors"
                 >
-                  Subscribe
+                  {lang === 'hi' ? 'सदस्यता' : 'Subscribe'}
                 </Link>
               )}
               <Link
-                href="/admin/login"
-                className="hidden sm:inline-block font-semibold text-neutral-700 hover:text-[#c8102e]"
+                href={loggedInUser ? '/dashboard' : '/login'}
+                className="rounded border border-neutral-900 bg-neutral-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#c8102e] hover:border-[#c8102e]"
               >
-                Sign In
+                {lang === 'hi' ? 'हमारे साथ जुड़ें' : 'Join With Us'}
               </Link>
 
               <div className="hidden md:flex items-center gap-1.5 pl-1">
@@ -221,16 +267,16 @@ export function SiteHeader({
         aria-label="Primary Categories"
         className="sticky top-0 z-40 border-y border-neutral-200 bg-white shadow-2xs"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 gap-3">
-          <div className="flex items-center overflow-x-auto no-scrollbar gap-4 sm:gap-5 text-[13px] font-semibold text-neutral-800">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 gap-2 sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-center overflow-x-auto no-scrollbar gap-4 sm:gap-5 text-[13px] font-semibold text-neutral-800">
             <Link href="/" className="shrink-0 font-black text-neutral-950 hover:text-[#c8102e]">
               AV<span className="text-[#c8102e]">+</span>
             </Link>
             <Link href="/video-gallery" className="shrink-0 hover:text-[#c8102e]">
-              Videos
+              {lang === 'hi' ? 'वीडियो' : 'Videos'}
             </Link>
             <Link href="/latest" className="shrink-0 hover:text-[#c8102e]">
-              Latest
+              {lang === 'hi' ? 'ताज़ा खबरें' : 'Latest'}
             </Link>
             {categories.map((cat) => (
               <Link
@@ -238,11 +284,11 @@ export function SiteHeader({
                 href={`/category/${cat.slug}`}
                 className="shrink-0 hover:text-[#c8102e] transition-colors"
               >
-                {cat.name}
+                {translateCategory(cat.name, cat.slug, lang)}
               </Link>
             ))}
             <Link href="/photo-gallery" className="shrink-0 hover:text-[#c8102e]">
-              Photos
+              {lang === 'hi' ? 'फोटो' : 'Photos'}
             </Link>
           </div>
 
@@ -252,7 +298,7 @@ export function SiteHeader({
               className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-2.5 py-1 text-xs font-bold text-neutral-900 hover:border-[#c8102e] hover:text-[#c8102e]"
             >
               <Tv className="h-3.5 w-3.5 text-[#c8102e]" />
-              <span>Live</span>
+              <span>{lang === 'hi' ? 'लाइव' : 'Live'}</span>
             </Link>
             {settings.showSearch && (
               <button
@@ -280,7 +326,9 @@ export function SiteHeader({
       {inTheNews.length > 0 && (
         <div className="border-b border-neutral-200 bg-white">
           <div className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto no-scrollbar px-4 py-2 text-xs">
-            <span className="shrink-0 font-bold text-[#c8102e]">In The News</span>
+            <span className="shrink-0 font-bold text-[#c8102e]">
+              {lang === 'hi' ? 'सुर्खियों में' : 'In The News'}
+            </span>
             {inTheNews.map((item) => (
               <Link
                 key={item._id}
@@ -347,13 +395,13 @@ export function SiteHeader({
 
       {/* Slide-out Navigation Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50">
           <div
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 flex w-80 max-w-[85vw] flex-col bg-white shadow-xl">
+          <div className="fixed inset-y-0 right-0 z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-4">
               <span className="font-serif text-lg font-black text-[#c8102e]">
                 {settings.siteName}
@@ -384,7 +432,7 @@ export function SiteHeader({
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-between py-3"
                 >
-                  {cat.name} <ChevronRight className="h-4 w-4 text-neutral-400" />
+                  {translateCategory(cat.name, cat.slug, lang)} <ChevronRight className="h-4 w-4 text-neutral-400" />
                 </Link>
               ))}
               <Link href="/photo-gallery" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">

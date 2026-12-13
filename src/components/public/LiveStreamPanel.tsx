@@ -23,11 +23,21 @@ interface VideoItem {
 export function LiveStreamPanel({
   streamTitle,
   streamUrl,
+  isLive = true,
+  reporterName = '',
+  location = '',
+  tickerText = '',
+  viewerCount = 0,
   breakingFeed,
   videos,
 }: {
   streamTitle: string;
   streamUrl: string;
+  isLive?: boolean;
+  reporterName?: string;
+  location?: string;
+  tickerText?: string;
+  viewerCount?: number;
   breakingFeed: LiveFeedItem[];
   videos: VideoItem[];
 }) {
@@ -74,20 +84,25 @@ export function LiveStreamPanel({
           <div className="flex items-center justify-between bg-neutral-900 text-white text-xs">
             <div className="flex items-center gap-2.5 px-3 py-2 min-w-0">
               <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#c8102e] px-2 py-0.5 text-[10px] font-black uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                LIVE
+                <span className={`h-1.5 w-1.5 rounded-full bg-white ${isLive ? 'animate-pulse' : ''}`} />
+                {isLive ? 'LIVE' : 'OFF AIR'}
               </span>
               <span className="truncate font-semibold">
-                {breakingFeed[0]?.title || activeVideo.title}
+                {tickerText || breakingFeed[0]?.title || activeVideo.title}
               </span>
             </div>
             <div className="shrink-0 bg-[#c8102e] px-3 py-2 font-bold">
+              {viewerCount > 0 ? `${viewerCount.toLocaleString()} watching • ` : ''}
               {istTime} IST
             </div>
           </div>
         </div>
 
         <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#c8102e] mb-1">
+            {reporterName && <span>Reporter: {reporterName}</span>}
+            {location && <span>&bull; {location}</span>}
+          </div>
           <h1 className="font-serif text-2xl font-black text-neutral-950">
             {activeVideo.title}
           </h1>

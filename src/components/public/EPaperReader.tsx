@@ -25,6 +25,15 @@ export interface EPaperArticle {
   authorName: string;
 }
 
+export interface EPaperPdfEdition {
+  _id: string;
+  title: string;
+  edition: string;
+  issueDate: string;
+  pdfUrl: string;
+  pageCount: number;
+}
+
 const DIGITAL_TABS = [
   { label: 'Front Page', slug: 'all' },
   { label: 'National', slug: 'national' },
@@ -37,9 +46,11 @@ const DIGITAL_TABS = [
 
 export function EPaperReader({
   articles,
+  pdfEditions = [],
   todayLabel,
 }: {
   articles: EPaperArticle[];
+  pdfEditions?: EPaperPdfEdition[];
   todayLabel: string;
 }) {
   const [viewMode, setViewMode] = useState<'digital' | 'print'>('digital');
@@ -47,9 +58,16 @@ export function EPaperReader({
   const [pageIndex, setPageIndex] = useState(0);
   const [fullScreen, setFullScreen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    pdfEditions[0]?.issueDate || new Date().toISOString().slice(0, 10)
   );
-  const [edition, setEdition] = useState('Lucknow Main Edition');
+  const [edition, setEdition] = useState(
+    pdfEditions[0]?.edition || 'Lucknow Main Edition'
+  );
+
+  const activePdf =
+    pdfEditions.find((p) => p.issueDate === selectedDate && p.edition === edition) ||
+    pdfEditions.find((p) => p.issueDate === selectedDate) ||
+    pdfEditions[0];
 
   const digitalFiltered =
     activeTab === 'all'
@@ -286,17 +304,49 @@ export function EPaperReader({
                 {fullScreen ? 'Exit Full Page' : 'Full Page'}
               </button>
 
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-neutral-950 hover:bg-amber-400"
-              >
-                <Printer className="h-3.5 w-3.5" /> PDF / Print
-              </button>
+              {activePdf ? (
+                <a
+                  href={activePdf.pdfUrl}
+                  download
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    fetch('/api/epaper', {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ id: activePdf._id, action: 'download' }),
+                    }).catch(() => {});
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-neutral-950 hover:bg-amber-400"
+                >
+                  <Printer className="h-3.5 w-3.5" /> Download PDF
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-neutral-950 hover:bg-amber-400"
+                >
+                  <Printer className="h-3.5 w-3.5" /> PDF / Print
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Broadsheet Newspaper Sheet Canvas */}
+          {/* Broadsheet Newspaper Sheet Canvas or Uploaded PDF Viewer */}
+          {activePdf ? (
+            <div className="mx-auto mt-6 max-w-5xl rounded-xl border border-neutral-300 bg-white p-3 shadow-xl">
+              <div className="mb-2 flex items-center justify-between px-2 text-xs font-bold text-neutral-700">
+                <span>{activePdf.title} ({activePdf.edition})</span>
+                <span>{activePdf.pageCount} Pages &bull; {activePdf.issueDate}</span>
+              </div>
+              <iframe
+                src={activePdf.pdfUrl}
+                title={activePdf.title}
+                className="h-[80vh] w-full rounded border border-neutral-200"
+              />
+            </div>
+          ) : (
           <div className="relative mx-auto mt-6 max-w-6xl flex items-center justify-center">
             <button
               type="button"
@@ -377,6 +427,7 @@ export function EPaperReader({
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
+          )}
         </div>
       )}
     </div>

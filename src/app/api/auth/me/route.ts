@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   if (error || !ctx) return error!;
 
   const user = await User.findById(ctx.user.sub).select(
-    'name slug email role bio avatar socialLinks isActive twoFactorEnabled lastLoginAt sessions'
+    'name slug email role city bio avatar socialLinks isActive approvalStatus twoFactorEnabled lastLoginAt sessions'
   );
   if (!user) {
     return jsonError('User not found', 404);

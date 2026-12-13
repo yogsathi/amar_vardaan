@@ -59,11 +59,19 @@ export async function POST(request: NextRequest) {
         userEmail: user.email,
         action: 'LOGIN_BLOCKED_INACTIVE',
         resource: 'auth',
-        details: 'Inactive account attempted login',
+        details:
+          user.approvalStatus === 'pending'
+            ? 'Pending approval account attempted login'
+            : 'Inactive account attempted login',
         headers: request.headers,
         severity: 'security',
       });
-      return jsonError('Account is disabled. Contact Super Admin.', 403);
+      return jsonError(
+        user.approvalStatus === 'pending'
+          ? 'Your account is pending Admin approval. Please wait for activation.'
+          : 'Account is disabled. Contact Admin.',
+        403
+      );
     }
 
     if (user.lockUntil && user.lockUntil > new Date()) {

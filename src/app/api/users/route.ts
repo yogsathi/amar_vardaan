@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const selectFields =
       purpose === 'authors'
         ? 'name slug role avatar isActive'
-        : 'name slug email role bio avatar socialLinks isActive twoFactorEnabled lastLoginAt createdAt';
+        : 'name slug email role city bio avatar socialLinks isActive approvalStatus twoFactorEnabled lastLoginAt createdAt';
 
     const users = await User.find(purpose === 'authors' ? { isActive: true } : {})
       .sort({ createdAt: -1 })

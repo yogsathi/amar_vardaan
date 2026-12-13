@@ -79,6 +79,15 @@ export interface ISiteSettings extends Document {
     question: string;
     options: { label: string; votes: number }[];
   };
+  liveBroadcast: {
+    isLive: boolean;
+    reporterName: string;
+    location: string;
+    headline: string;
+    tickerText: string;
+    viewerCount: number;
+    streamUrl: string;
+  };
   updatedAt: Date;
 }
 
@@ -205,6 +214,15 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
           { label: 'No', votes: 32 },
         ],
       },
+    },
+    liveBroadcast: {
+      isLive: { type: Boolean, default: true },
+      reporterName: { type: String, default: 'Amar Vardan Bureau' },
+      location: { type: String, default: 'Lucknow, Uttar Pradesh' },
+      headline: { type: String, default: 'Amar Vardan Live - 24x7 News & Ground Reports' },
+      tickerText: { type: String, default: 'Live updates from Amar Vardan Magazine Newsroom' },
+      viewerCount: { type: Number, default: 1200 },
+      streamUrl: { type: String, default: '' },
     },
   },
   { timestamps: true }

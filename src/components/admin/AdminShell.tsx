@@ -11,9 +11,11 @@ import {
   Users,
   Settings,
   Megaphone,
-  Globe,
   Mail,
   ShieldAlert,
+  Radio,
+  Flame,
+  Newspaper,
   LogOut,
   ExternalLink,
   Menu,
@@ -37,10 +39,12 @@ const NAV_ITEMS: {
 }[] = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard:view' },
   { href: '/admin/articles', label: 'Articles', icon: FileText, permission: 'articles:read' },
+  { href: '/admin/live', label: 'Live Broadcast Studio', icon: Radio, permission: 'settings:manage' },
+  { href: '/admin/live-blogs', label: 'Live Blogs', icon: Flame, permission: 'articles:publish' },
+  { href: '/admin/epaper', label: 'e-Paper / Newspaper', icon: Newspaper, permission: 'articles:publish' },
   { href: '/admin/categories', label: 'Categories', icon: FolderTree, permission: 'categories:manage' },
   { href: '/admin/media', label: 'Media & Gallery', icon: ImageIcon, permission: 'media:manage' },
   { href: '/admin/ads', label: 'Advertisements', icon: Megaphone, permission: 'ads:manage' },
-  { href: '/admin/seo', label: 'SEO & Outreach', icon: Globe, permission: 'seo:manage' },
   { href: '/admin/subscribers', label: 'Audience & Inbox', icon: Mail, permission: 'subscribers:manage' },
   { href: '/admin/users', label: 'Users & 2FA', icon: Users, permission: 'users:manage' },
   { href: '/admin/settings', label: 'Site & Homepage', icon: Settings, permission: 'settings:manage' },
@@ -78,9 +82,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-neutral-100">
-      {/* Sidebar */}
+      {/* Sidebar (Fixed on Desktop) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform bg-neutral-950 text-neutral-300 transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col transform bg-neutral-950 text-neutral-300 transition-transform lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -97,7 +101,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <nav className="p-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {visibleNav.map((item) => {
             const Icon = item.icon;
             const active =
@@ -120,7 +124,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="mt-auto border-t border-neutral-800 p-4">
+        <div className="mt-auto border-t border-neutral-800 p-4 space-y-2">
           <Link
             href="/"
             target="_blank"
@@ -129,12 +133,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <ExternalLink className="h-3.5 w-3.5" />
             View Live Website
           </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center justify-center gap-2 rounded bg-red-950/70 border border-red-900 py-2 text-xs font-bold text-red-200 hover:bg-[#c8102e] hover:text-white transition-colors"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Log Out
+          </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-6">
+      <div className="flex flex-1 flex-col min-w-0 lg:pl-64">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-6">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}

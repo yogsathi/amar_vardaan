@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { Megaphone, Trash2 } from 'lucide-react';
+import { MediaPickerModal } from '@/components/admin/MediaPickerModal';
+import { Megaphone, Trash2, Image as ImageIcon } from 'lucide-react';
 
 interface AdDoc {
   _id: string;
@@ -17,6 +18,7 @@ interface AdDoc {
 
 export default function AdminAdsPage() {
   const [ads, setAds] = useState<AdDoc[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [form, setForm] = useState({
     title: '',
     placement: 'sidebar' as AdDoc['placement'],
@@ -105,13 +107,31 @@ export default function AdminAdsPage() {
             <option value="in_article">In-Article Slot</option>
             <option value="homepage_banner">Homepage Banner</option>
           </select>
-          <input
-            type="text"
-            placeholder="Banner Image URL"
-            value={form.imageUrl}
-            onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-            className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
-          />
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="inline-flex w-full items-center justify-center gap-2 rounded border border-neutral-900 bg-neutral-900 py-2 text-xs font-bold uppercase text-white hover:bg-[#c8102e] hover:border-[#c8102e]"
+            >
+              <ImageIcon className="h-4 w-4" />
+              Select / Upload Banner (Compressed WebP)
+            </button>
+            {form.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={form.imageUrl}
+                alt="Ad preview"
+                className="h-28 w-full rounded border border-neutral-200 object-contain bg-neutral-50"
+              />
+            )}
+            <input
+              type="text"
+              placeholder="Selected Banner URL (or paste external)"
+              value={form.imageUrl}
+              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+              className="w-full rounded border border-neutral-300 px-3 py-1.5 text-xs"
+            />
+          </div>
           <input
             type="text"
             placeholder="Destination URL (https://...)"
@@ -181,6 +201,14 @@ export default function AdminAdsPage() {
           </table>
         </div>
       </div>
+      <MediaPickerModal
+        open={pickerOpen}
+        initialType="image"
+        onClose={() => setPickerOpen(false)}
+        onSelect={(url, alt) =>
+          setForm((prev) => ({ ...prev, imageUrl: url, altText: alt || prev.altText }))
+        }
+      />
     </AdminShell>
   );
 }

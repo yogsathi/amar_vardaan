@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { PlaySquare, X } from 'lucide-react';
+import { T } from './TranslatedText';
 
 export interface TickerItem {
   _id: string;
@@ -23,7 +24,7 @@ export function BreakingTicker({ items }: { items: TickerItem[] }) {
         <div className="flex items-center gap-3 min-w-0">
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-white px-2.5 py-1 text-[11px] font-bold text-[#d91c2b]">
             <PlaySquare className="h-3.5 w-3.5" />
-            Now Playing
+            <T k="nowPlaying" />
           </span>
           <Link
             href={`/news/${lead.slug}`}

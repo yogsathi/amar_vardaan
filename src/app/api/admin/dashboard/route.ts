@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
       popularArticles,
       recentActivities,
       categoryStats,
+      dailyActivity,
     ] = await Promise.all([
       Article.countDocuments(),
       Article.countDocuments({ status: 'published' }),
@@ -64,7 +65,32 @@ export async function GET(request: NextRequest) {
         { $sort: { views: -1 } },
         { $limit: 8 },
       ]),
+      ActivityLog.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            events: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
     ]);
+
+    // Build continuous 7-day series
+    const activityMap = new Map(
+      (dailyActivity as { _id: string; events: number }[]).map((d) => [d._id, d.events])
+    );
+    const sevenDaySeries = Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(Date.now() - (6 - i) * 24 * 60 * 60 * 1000);
+      const key = dt.toISOString().slice(0, 10);
+      const label = dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      return { date: key, label, events: activityMap.get(key) || 0 };
+    });
 
     return jsonSuccess({
       stats: {
@@ -81,6 +107,7 @@ export async function GET(request: NextRequest) {
       popularArticles,
       recentActivities,
       categoryStats,
+      sevenDaySeries,
     });
   } catch (err) {
     console.error('[Dashboard Error]', err);

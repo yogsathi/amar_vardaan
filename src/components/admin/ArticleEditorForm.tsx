@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RichTextEditor } from './RichTextEditor';
-import { Eye, Save, History, X } from 'lucide-react';
+import { MediaPickerModal } from './MediaPickerModal';
+import { Eye, Save, History, X, Image as ImageIcon } from 'lucide-react';
 import { formatDateTime } from '@/lib/utils';
 
 interface CategoryOption {
@@ -97,6 +98,7 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [featuredPickerOpen, setFeaturedPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -512,12 +514,22 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
 
           <div className="rounded border border-neutral-200 bg-white p-5 space-y-3">
             <h2 className="font-serif text-lg font-bold text-neutral-900">Featured Image</h2>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="block w-full text-xs text-neutral-600"
-            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setFeaturedPickerOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded bg-neutral-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-[#c8102e]"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                Select / Upload (WebP)
+              </button>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="block w-full text-xs text-neutral-600 pt-1"
+              />
+            </div>
             <input
               type="text"
               value={featuredImage}
@@ -606,6 +618,15 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
           </div>
         </div>
       )}
+      <MediaPickerModal
+        open={featuredPickerOpen}
+        initialType="image"
+        onClose={() => setFeaturedPickerOpen(false)}
+        onSelect={(url, alt) => {
+          setFeaturedImage(url);
+          if (alt && !featuredImageAlt) setFeaturedImageAlt(alt);
+        }}
+      />
     </>
   );
 }

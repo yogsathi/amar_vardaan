@@ -9,12 +9,14 @@ export interface ToastItem {
 interface UiState {
   mobileMenuOpen: boolean;
   searchOpen: boolean;
+  lang: 'en' | 'hi';
   toasts: ToastItem[];
 }
 
 const initialState: UiState = {
   mobileMenuOpen: false,
   searchOpen: false,
+  lang: 'en',
   toasts: [],
 };
 
@@ -28,6 +30,9 @@ const uiSlice = createSlice({
     setSearchOpen(state, action: PayloadAction<boolean>) {
       state.searchOpen = action.payload;
     },
+    setLang(state, action: PayloadAction<'en' | 'hi'>) {
+      state.lang = action.payload;
+    },
     addToast(state, action: PayloadAction<Omit<ToastItem, 'id'>>) {
       state.toasts.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -40,5 +45,5 @@ const uiSlice = createSlice({
   },
 });
 
-export const { setMobileMenuOpen, setSearchOpen, addToast, removeToast } = uiSlice.actions;
+export const { setMobileMenuOpen, setSearchOpen, setLang, addToast, removeToast } = uiSlice.actions;
 export default uiSlice.reducer;

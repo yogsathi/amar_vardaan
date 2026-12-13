@@ -72,8 +72,21 @@ export default async function BreakingNewsPage() {
       </nav>
 
       <LiveStreamPanel
-        streamTitle={settings.headerSettings?.liveStreamTitle || 'Amar Vardan Live - 24x7'}
-        streamUrl={settings.headerSettings?.liveStreamUrl || ''}
+        streamTitle={
+          settings.liveBroadcast?.headline ||
+          settings.headerSettings?.liveStreamTitle ||
+          'Amar Vardan Live - 24x7'
+        }
+        streamUrl={
+          settings.liveBroadcast?.streamUrl ||
+          settings.headerSettings?.liveStreamUrl ||
+          ''
+        }
+        isLive={settings.liveBroadcast?.isLive ?? true}
+        reporterName={settings.liveBroadcast?.reporterName || ''}
+        location={settings.liveBroadcast?.location || ''}
+        tickerText={settings.liveBroadcast?.tickerText || ''}
+        viewerCount={settings.liveBroadcast?.viewerCount || 0}
         breakingFeed={breakingFeed}
         videos={videos}
       />
