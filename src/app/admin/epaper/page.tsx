@@ -239,7 +239,7 @@ export default function AdminEPaperPage() {
                   </td>
                   <td className="px-4 py-3 text-right space-x-2">
                     <a
-                      href={ed.pdfUrl}
+                      href={`/api/epaper/file/${ed._id}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-block rounded p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-[#c8102e]"

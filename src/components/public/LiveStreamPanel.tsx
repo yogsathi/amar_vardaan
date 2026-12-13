@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Radio, PlayCircle, MessageSquare, BarChart2 } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store/store';
+import { Radio, MessageSquare, Send, Newspaper } from 'lucide-react';
 import { timeAgo } from '@/lib/utils';
 
 interface LiveFeedItem {
@@ -13,11 +15,22 @@ interface LiveFeedItem {
   categoryName?: string;
 }
 
-interface VideoItem {
-  _id: string;
-  title: string;
-  thumbnailUrl: string;
-  mediaUrl: string;
+interface ChatMessage {
+  id: string;
+  author: string;
+  text: string;
+  time: string;
+}
+
+function formatAutoplayUrl(rawUrl: string): string {
+  if (!rawUrl || rawUrl === 'https://www.youtube.com/embed/live_stream?channel=UC') return '';
+  if (rawUrl.includes('youtube.com/embed/') || rawUrl.includes('youtu.be')) {
+    const sep = rawUrl.includes('?') ? '&' : '?';
+    if (!rawUrl.includes('autoplay=')) {
+      return `${rawUrl}${sep}autoplay=1&mute=0&rel=0`;
+    }
+  }
+  return rawUrl;
 }
 
 export function LiveStreamPanel({
@@ -29,7 +42,6 @@ export function LiveStreamPanel({
   tickerText = '',
   viewerCount = 0,
   breakingFeed,
-  videos,
 }: {
   streamTitle: string;
   streamUrl: string;
@@ -39,14 +51,23 @@ export function LiveStreamPanel({
   tickerText?: string;
   viewerCount?: number;
   breakingFeed: LiveFeedItem[];
-  videos: VideoItem[];
 }) {
-  const [activeTab, setActiveTab] = useState<'updates' | 'poll'>('updates');
-  const [activeVideo, setActiveVideo] = useState<{ title: string; url: string }>({
-    title: streamTitle,
-    url: videos[0]?.mediaUrl || streamUrl,
-  });
-  const [pollVote, setPollVote] = useState<'yes' | 'no' | null>(null);
+  const lang = useSelector((state: RootState) => state.ui.lang);
+  const hi = lang === 'hi';
+
+  const [activeTab, setActiveTab] = useState<'chat' | 'updates'>('chat');
+  const [chatName, setChatName] = useState('');
+  const [chatText, setChatText] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'welcome-1',
+      author: 'Amar Vardan Desk',
+      text: hi
+        ? 'अमर वरदान लाइव न्यूज़ में आपका स्वागत है। अपने विचार और प्रश्न यहाँ साझा करें।'
+        : 'Welcome to Amar Vardan Live News. Share your thoughts and questions here.',
+      time: 'Live',
+    },
+  ]);
 
   const istTime = new Intl.DateTimeFormat('en-IN', {
     hour: '2-digit',
@@ -55,40 +76,80 @@ export function LiveStreamPanel({
     timeZone: 'Asia/Kolkata',
   }).format(new Date());
 
+  const finalUrl = formatAutoplayUrl(streamUrl);
+  const isDirectVideo =
+    finalUrl.endsWith('.mp4') || finalUrl.endsWith('.webm') || finalUrl.includes('/uploads/');
+
+  const handleSendChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!chatText.trim()) return;
+    const nowLabel = new Intl.DateTimeFormat('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date());
+
+    setMessages((prev) => [
+      {
+        id: `${Date.now()}`,
+        author: chatName.trim() || (hi ? 'दर्शक' : 'Viewer'),
+        text: chatText.trim(),
+        time: nowLabel,
+      },
+      ...prev,
+    ]);
+    setChatText('');
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Left: 24x7 Live Video Player + Breaking Ticker Bar */}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+      {/* Left: 24x7 Live Video Player (Autoplay + Sound On by Default) */}
       <div className="lg:col-span-8">
         <div className="overflow-hidden rounded-xl border border-neutral-200 bg-black shadow-sm">
           <div className="relative aspect-video w-full bg-neutral-950">
-            {activeVideo.url ? (
-              <iframe
-                src={activeVideo.url}
-                title={activeVideo.title}
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
+            {finalUrl ? (
+              isDirectVideo ? (
+                <video
+                  src={finalUrl}
+                  autoPlay
+                  controls
+                  playsInline
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <iframe
+                  src={finalUrl}
+                  title={streamTitle}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              )
             ) : (
               <div className="flex h-full flex-col items-center justify-center text-white/80 p-6 text-center">
                 <Radio className="h-12 w-12 text-[#c8102e] animate-pulse mb-3" />
-                <p className="font-serif text-lg font-bold">Amar Vardan Live Desk</p>
+                <p className="font-serif text-lg font-bold">
+                  {hi ? 'अमर वरदान लाइव न्यूज़ डेस्क' : 'Amar Vardan Live News Desk'}
+                </p>
                 <p className="text-xs text-neutral-400 mt-1">
-                  Configure your Live Stream URL in Admin &rarr; Site Settings.
+                  {hi
+                    ? 'लाइव स्ट्रीम URL एडमिन → लाइव ब्रॉडकास्ट स्टूडियो से जोड़ें।'
+                    : 'Set your Live Stream URL in Admin → Live Broadcast Studio.'}
                 </p>
               </div>
             )}
           </div>
 
-          {/* Broadcast Ticker Bar inside Player Frame */}
+          {/* Broadcast Ticker Bar */}
           <div className="flex items-center justify-between bg-neutral-900 text-white text-xs">
             <div className="flex items-center gap-2.5 px-3 py-2 min-w-0">
               <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#c8102e] px-2 py-0.5 text-[10px] font-black uppercase">
-                <span className={`h-1.5 w-1.5 rounded-full bg-white ${isLive ? 'animate-pulse' : ''}`} />
+                <span
+                  className={`h-1.5 w-1.5 rounded-full bg-white ${isLive ? 'animate-pulse' : ''}`}
+                />
                 {isLive ? 'LIVE' : 'OFF AIR'}
               </span>
               <span className="truncate font-semibold">
-                {tickerText || breakingFeed[0]?.title || activeVideo.title}
+                {tickerText || breakingFeed[0]?.title || streamTitle}
               </span>
             </div>
             <div className="shrink-0 bg-[#c8102e] px-3 py-2 font-bold">
@@ -100,57 +161,29 @@ export function LiveStreamPanel({
 
         <div className="mt-4">
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#c8102e] mb-1">
-            {reporterName && <span>Reporter: {reporterName}</span>}
+            {reporterName && <span>{reporterName}</span>}
             {location && <span>&bull; {location}</span>}
           </div>
-          <h1 className="font-serif text-2xl font-black text-neutral-950">
-            {activeVideo.title}
-          </h1>
-          <p className="mt-1.5 text-sm text-neutral-600">
-            Streaming live 24&times;7 from the Amar Vardan Magazine newsroom, bringing verified
-            breaking dispatches, national policy briefings, and ground reports.
-          </p>
+          <h1 className="font-serif text-2xl font-black text-neutral-950">{streamTitle}</h1>
         </div>
-
-        {/* Switchable Live / Featured Video Clips */}
-        {videos.length > 0 && (
-          <div className="mt-6">
-            <h2 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-neutral-800">
-              More Live &amp; Video Dispatches
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {videos.map((v) => (
-                <button
-                  key={v._id}
-                  type="button"
-                  onClick={() =>
-                    setActiveVideo({ title: v.title, url: v.mediaUrl || streamUrl })
-                  }
-                  className="group text-left"
-                >
-                  <div className="relative aspect-video overflow-hidden rounded-lg bg-neutral-900">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={v.thumbnailUrl}
-                      alt={v.title}
-                      className="h-full w-full object-cover opacity-85 group-hover:scale-105 transition-transform"
-                    />
-                    <PlayCircle className="absolute inset-0 m-auto h-9 w-9 text-white drop-shadow" />
-                  </div>
-                  <p className="mt-1.5 text-xs font-bold text-neutral-900 group-hover:text-[#c8102e] line-clamp-2">
-                    {v.title}
-                  </p>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Right: Live Updates / Poll Card (matching screenshot) */}
+      {/* Right: Live Comments / Chat + Live Updates */}
       <div className="lg:col-span-4">
-        <div className="rounded-xl border border-neutral-200 bg-white shadow-xs overflow-hidden flex flex-col h-full max-h-[540px]">
+        <div className="rounded-xl border border-neutral-200 bg-white shadow-xs overflow-hidden flex flex-col h-[500px]">
           <div className="flex items-center justify-center gap-2 border-b border-neutral-200 bg-neutral-50 p-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab('chat')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                activeTab === 'chat'
+                  ? 'bg-neutral-950 text-white'
+                  : 'bg-white text-neutral-700 border border-neutral-300'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              {hi ? 'लाइव कमेंट' : 'Live Comments'}
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab('updates')}
@@ -160,28 +193,60 @@ export function LiveStreamPanel({
                   : 'bg-white text-neutral-700 border border-neutral-300'
               }`}
             >
-              <MessageSquare className="h-3.5 w-3.5" />
-              Live Updates
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('poll')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-                activeTab === 'poll'
-                  ? 'bg-neutral-950 text-white'
-                  : 'bg-white text-neutral-700 border border-neutral-300'
-              }`}
-            >
-              <BarChart2 className="h-3.5 w-3.5" />
-              Poll
+              <Newspaper className="h-3.5 w-3.5" />
+              {hi ? 'ब्रेकिंग अपडेट' : 'Live Updates'}
             </button>
           </div>
 
-          {activeTab === 'updates' ? (
+          {activeTab === 'chat' ? (
+            <>
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {messages.map((m) => (
+                  <div key={m.id} className="rounded-lg border border-neutral-100 bg-neutral-50 p-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-[#c8102e]">{m.author}</span>
+                      <span className="text-neutral-400">{m.time}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-neutral-800 leading-relaxed">{m.text}</p>
+                  </div>
+                ))}
+              </div>
+
+              <form
+                onSubmit={handleSendChat}
+                className="border-t border-neutral-200 bg-neutral-50 p-3 space-y-2"
+              >
+                <input
+                  type="text"
+                  value={chatName}
+                  onChange={(e) => setChatName(e.target.value)}
+                  placeholder={hi ? 'आपका नाम (वैकल्पिक)' : 'Your name (optional)'}
+                  className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-xs focus:border-[#c8102e] focus:outline-none"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={chatText}
+                    onChange={(e) => setChatText(e.target.value)}
+                    placeholder={hi ? 'लाइव कमेंट लिखें...' : 'Write a live comment...'}
+                    className="flex-1 rounded border border-neutral-300 bg-white px-3 py-1.5 text-xs focus:border-[#c8102e] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center rounded bg-[#c8102e] px-3 py-1.5 text-white hover:bg-[#9e0c24]"
+                    aria-label="Send comment"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </form>
+            </>
+          ) : (
             <div className="flex-1 overflow-y-auto divide-y divide-neutral-100 p-4 space-y-3">
               {breakingFeed.length === 0 ? (
                 <p className="text-xs text-neutral-500 text-center py-8">
-                  No live dispatches at the moment.
+                  {hi ? 'अभी कोई लाइव अपडेट नहीं है।' : 'No live dispatches at the moment.'}
                 </p>
               ) : (
                 breakingFeed.map((item) => (
@@ -202,46 +267,6 @@ export function LiveStreamPanel({
                     </Link>
                   </div>
                 ))
-              )}
-            </div>
-          ) : (
-            <div className="p-5 space-y-4">
-              <span className="inline-block rounded bg-[#c8102e] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                Reader Poll
-              </span>
-              <h3 className="text-sm font-bold text-neutral-950 leading-snug">
-                Should tier-2 cities prioritize electric public transit over new highway flyovers?
-              </h3>
-              <div className="space-y-2.5 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setPollVote('yes')}
-                  className={`w-full rounded border px-4 py-2.5 text-left transition-colors ${
-                    pollVote === 'yes'
-                      ? 'border-[#c8102e] bg-red-50 text-[#c8102e]'
-                      : 'border-neutral-300 hover:border-neutral-900'
-                  }`}
-                >
-                  Yes — Expand electric bus &amp; metro networks
-                  {pollVote && <span className="float-right font-bold">68%</span>}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPollVote('no')}
-                  className={`w-full rounded border px-4 py-2.5 text-left transition-colors ${
-                    pollVote === 'no'
-                      ? 'border-[#c8102e] bg-red-50 text-[#c8102e]'
-                      : 'border-neutral-300 hover:border-neutral-900'
-                  }`}
-                >
-                  No — Focus on road &amp; flyover capacity first
-                  {pollVote && <span className="float-right font-bold">32%</span>}
-                </button>
-              </div>
-              {pollVote && (
-                <p className="text-[11px] text-emerald-700 font-medium">
-                  Thank you for sharing your view!
-                </p>
               )}
             </div>
           )}

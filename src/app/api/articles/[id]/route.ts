@@ -110,6 +110,7 @@ export async function PUT(
       existing.author = new mongoose.Types.ObjectId(data.author);
     }
     existing.status = data.status;
+    existing.language = data.language || existing.language || 'hi';
     if (data.status === 'published' && !existing.publishedAt) {
       existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : new Date();
     } else if (data.publishedAt) {

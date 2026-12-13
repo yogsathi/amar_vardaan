@@ -1,11 +1,17 @@
 import React from 'react';
+import { cookies } from 'next/headers';
 import { connectDB } from '@/lib/db';
 import { Category } from '@/models/Category';
 import { Article } from '@/models/Article';
+import { GalleryItem } from '@/models/GalleryItem';
 import { getOrCreateSettings } from '@/lib/settings';
 import { SiteHeader } from '@/components/public/SiteHeader';
 import { BreakingTicker } from '@/components/public/BreakingTicker';
 import { SiteFooter } from '@/components/public/SiteFooter';
+import {
+  FloatingVideoSuggestion,
+  type FloatingVideoProp,
+} from '@/components/public/FloatingVideoSuggestion';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,24 +19,30 @@ export default async function PublicLayout({ children }: { children: React.React
   let categories: { _id: string; name: string; slug: string }[] = [];
   let breakingItems: { _id: string; title: string; slug: string }[] = [];
   let inTheNews: { _id: string; title: string; slug: string }[] = [];
+  let floatingVideo: FloatingVideoProp | null = null;
   let settings = null;
 
   try {
     await connectDB();
-    const [cats, breaking, trending, siteSettings] = await Promise.all([
+    const cookieStore = await cookies();
+    const lang = cookieStore.get('av_lang')?.value === 'en' ? 'en' : 'hi';
+    const [cats, breaking, trending, latestVideo, siteSettings] = await Promise.all([
       Category.find({ isActive: true, showInNav: true, parent: null })
         .sort({ order: 1, name: 1 })
         .select('name slug')
         .lean(),
-      Article.find({ status: 'published', isBreaking: true })
+      Article.find({ status: 'published', isBreaking: true, language: lang })
         .sort({ publishedAt: -1 })
         .limit(6)
         .select('title slug')
         .lean(),
-      Article.find({ status: 'published' })
+      Article.find({ status: 'published', language: lang })
         .sort({ isTrending: -1, publishedAt: -1 })
         .limit(6)
         .select('title slug')
+        .lean(),
+      GalleryItem.findOne({ type: 'video', isPublished: true })
+        .sort({ publishedAt: -1 })
         .lean(),
       getOrCreateSettings(),
     ]);
@@ -39,8 +51,26 @@ export default async function PublicLayout({ children }: { children: React.React
     breakingItems = breaking.map((b) => ({ _id: String(b._id), title: b.title, slug: b.slug }));
     inTheNews = trending.map((t) => ({ _id: String(t._id), title: t.title, slug: t.slug }));
     settings = siteSettings;
+
+    if (siteSettings?.liveBroadcast?.isLive && siteSettings?.liveBroadcast?.streamUrl) {
+      floatingVideo = {
+        title: siteSettings.liveBroadcast.headline || 'Amar Vardan Live',
+        mediaUrl: siteSettings.liveBroadcast.streamUrl,
+        thumbnailUrl: latestVideo?.thumbnailUrl,
+        href: '/breaking',
+        isLive: true,
+      };
+    } else if (latestVideo) {
+      floatingVideo = {
+        title: latestVideo.title,
+        mediaUrl: latestVideo.mediaUrl,
+        thumbnailUrl: latestVideo.thumbnailUrl,
+        href: '/video-gallery',
+        isLive: false,
+      };
+    }
   } catch (err) {
-    console.error('[PublicLayout DB Error]', err);
+    console.warn('[PublicLayout DB Warning]', err instanceof Error ? err.message : err);
   }
 
   const headerProps = {
@@ -84,6 +114,7 @@ export default async function PublicLayout({ children }: { children: React.React
         <BreakingTicker items={breakingItems} />
       )}
       <main className="flex-1">{children}</main>
+      <FloatingVideoSuggestion video={floatingVideo} />
       <SiteFooter categories={categories} settings={footerProps} />
     </div>
   );

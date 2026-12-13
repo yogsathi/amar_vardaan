@@ -126,7 +126,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       showSearch: { type: Boolean, default: true },
       showNewsletterBtn: { type: Boolean, default: true },
       customAnnouncement: { type: String, default: '' },
-      liveStreamUrl: { type: String, default: 'https://www.youtube.com/embed/live_stream?channel=UC' },
+      liveStreamUrl: { type: String, default: '' },
       liveStreamTitle: { type: String, default: 'Amar Vardan Live - 24x7 News & Special Reports' },
     },
     footerSettings: {

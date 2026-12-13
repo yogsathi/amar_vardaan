@@ -46,6 +46,7 @@ export const articleSchema = z.object({
   keywords: z.array(z.string()).optional().default([]),
   author: z.string().optional(),
   status: z.enum(['draft', 'published', 'scheduled']).default('draft'),
+  language: z.enum(['hi', 'en']).optional().default('hi'),
   publishedAt: z.string().optional().nullable(),
   scheduledAt: z.string().optional().nullable(),
   isFeatured: z.boolean().optional().default(false),

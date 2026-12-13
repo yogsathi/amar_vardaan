@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { connectDB } from '@/lib/db';
 import { Article } from '@/models/Article';
 import { Category } from '@/models/Category';
@@ -69,11 +70,14 @@ function BroadsheetDivider() {
 
 export default async function HomePage() {
   let settings;
+  let lang: 'hi' | 'en' = 'hi';
   try {
     await connectDB();
-    const catCount = await Category.countDocuments();
-    if (catCount === 0) {
-      await ensureSeedData();
+    const cookieStore = await cookies();
+    lang = cookieStore.get('av_lang')?.value === 'en' ? 'en' : 'hi';
+    const hiCount = await Article.countDocuments({ language: 'hi' });
+    if (hiCount === 0) {
+      await ensureSeedData().catch((e) => console.warn('[Seed Warning]', e));
     }
     settings = await getOrCreateSettings();
   } catch (err) {
@@ -95,7 +99,12 @@ export default async function HomePage() {
     .filter((s) => s.enabled)
     .sort((a, b) => a.order - b.order);
 
-  const baseFilter = { status: 'published', publishedAt: { $lte: new Date() } };
+  const hasLangArticles = (await Article.countDocuments({ status: 'published', language: lang })) > 0;
+  const baseFilter = {
+    status: 'published',
+    publishedAt: { $lte: new Date() },
+    ...(hasLangArticles ? { language: lang } : {}),
+  };
 
   const [featuredRaw, breakingRaw, trendingRaw, latestRaw, editorsRaw, photosRaw, videosRaw] =
     await Promise.all([

@@ -306,10 +306,8 @@ export function EPaperReader({
 
               {activePdf ? (
                 <a
-                  href={activePdf.pdfUrl}
+                  href={`/api/epaper/file/${activePdf._id}?download=1`}
                   download
-                  target="_blank"
-                  rel="noopener noreferrer"
                   onClick={() => {
                     fetch('/api/epaper', {
                       method: 'PATCH',
@@ -341,7 +339,7 @@ export function EPaperReader({
                 <span>{activePdf.pageCount} Pages &bull; {activePdf.issueDate}</span>
               </div>
               <iframe
-                src={activePdf.pdfUrl}
+                src={`/api/epaper/file/${activePdf._id}`}
                 title={activePdf.title}
                 className="h-[80vh] w-full rounded border border-neutral-200"
               />

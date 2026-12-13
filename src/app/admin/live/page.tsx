@@ -18,9 +18,12 @@ interface LiveBroadcastState {
 export default function AdminLiveStudioPage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
   const [previewMode, setPreviewMode] = useState<'camera' | 'url'>('camera');
   const [cameraOn, setCameraOn] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [camError, setCamError] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -66,7 +69,53 @@ export default function AdminLiveStudioPage() {
     }
   };
 
+  const startRecording = (mediaStream: MediaStream) => {
+    try {
+      chunksRef.current = [];
+      const recorder = new MediaRecorder(mediaStream, { mimeType: 'video/webm' });
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        setIsRecording(false);
+        if (chunksRef.current.length === 0) return;
+        const blob = new Blob(chunksRef.current, { type: 'video/webm' });
+        const file = new File([blob], `live-recording-${Date.now()}.webm`, {
+          type: 'video/webm',
+        });
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('title', form.headline || 'Live Broadcast Recording');
+        const uploadRes = await fetch('/api/media', { method: 'POST', body: fd });
+        const uploadData = await uploadRes.json();
+        if (uploadData.success && uploadData.data.media) {
+          await fetch('/api/gallery', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: form.headline || 'Live Broadcast Recording',
+              type: 'video',
+              thumbnailUrl:
+                'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=1200&q=80',
+              mediaUrl: uploadData.data.media.url,
+              description: `Recorded live by ${form.reporterName || 'Amar Vardan Bureau'} (${form.location || 'Lucknow'})`,
+            }),
+          });
+          setMsg('Live broadcast ended & recording automatically saved to Video Gallery!');
+        }
+      };
+      recorder.start(1000);
+      recorderRef.current = recorder;
+      setIsRecording(true);
+    } catch {
+      // MediaRecorder fallback if unsupported
+    }
+  };
+
   const stopCamera = () => {
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    }
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (videoRef.current) {
@@ -81,6 +130,12 @@ export default function AdminLiveStudioPage() {
     const nextState =
       overrideLive !== undefined ? { ...form, isLive: overrideLive } : form;
     setForm(nextState);
+
+    if (overrideLive === true && streamRef.current && !isRecording) {
+      startRecording(streamRef.current);
+    } else if (overrideLive === false && recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    }
 
     try {
       const res = await fetch('/api/settings', {
@@ -153,6 +208,7 @@ export default function AdminLiveStudioPage() {
                   }`}
                 />
                 {form.isLive ? 'ON AIR • LIVE' : 'OFF AIR'}
+                {isRecording && ' • REC'}
               </span>
 
               <div className="inline-flex rounded-lg bg-neutral-900 p-1 text-xs font-bold">

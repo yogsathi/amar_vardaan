@@ -21,6 +21,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 export async function ensureSeedData() {
+  await Article.syncIndexes().catch(() => {});
   const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@amarvardan.com').toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeThisStrongPassword!2026';
 
@@ -68,9 +69,14 @@ export async function ensureSeedData() {
     categoryMap.set(cat.slug, doc._id as mongoose.Types.ObjectId);
   }
 
-  const existingArticles = await Article.countDocuments();
-  if (existingArticles === 0) {
-    const demoArticles = [
+  const existingEn = await Article.countDocuments({ language: 'en' });
+  if (existingEn === 0) {
+    // Tag any legacy English articles if present
+    await Article.updateMany(
+      { slug: { $not: /-hi$/ }, language: { $exists: false } },
+      { $set: { language: 'en' } }
+    ).catch(() => {});
+    const enDemoArticles = [
       {
         title: 'India Accelerates Digital Public Infrastructure Expansion Across Tier-2 Cities',
         subtitle: 'New state-level corridors aim to bring high-speed civic services and fintech access to millions.',
@@ -81,6 +87,7 @@ export async function ensureSeedData() {
         featuredImageAlt: 'Digital infrastructure network visualization',
         category: categoryMap.get('national'),
         tags: ['digital india', 'lucknow', 'infrastructure', 'governance'],
+        language: 'en' as const,
         isFeatured: true,
         isBreaking: true,
         isTrending: true,
@@ -97,6 +104,7 @@ export async function ensureSeedData() {
         featuredImageAlt: 'Modern business district towers',
         category: categoryMap.get('business'),
         tags: ['economy', 'exports', 'manufacturing'],
+        language: 'en' as const,
         isFeatured: true,
         isTrending: true,
         status: 'published' as const,
@@ -112,6 +120,7 @@ export async function ensureSeedData() {
         featuredImageAlt: 'Technology circuit board macro',
         category: categoryMap.get('technology'),
         tags: ['ai', 'policy', 'cybersecurity'],
+        language: 'en' as const,
         isFeatured: true,
         isEditorsPick: true,
         status: 'published' as const,
@@ -127,6 +136,7 @@ export async function ensureSeedData() {
         featuredImageAlt: 'Cricket stadium pitch',
         category: categoryMap.get('sports'),
         tags: ['cricket', 'sports', 'india'],
+        language: 'en' as const,
         isTrending: true,
         status: 'published' as const,
         publishedAt: new Date(Date.now() - 10800_000),
@@ -141,6 +151,7 @@ export async function ensureSeedData() {
         featuredImageAlt: 'Modern electric intercity bus',
         category: categoryMap.get('politics'),
         tags: ['transport', 'lucknow', 'ev'],
+        language: 'en' as const,
         status: 'published' as const,
         publishedAt: new Date(Date.now() - 14400_000),
       },
@@ -154,6 +165,7 @@ export async function ensureSeedData() {
         featuredImageAlt: 'Solar panels array',
         category: categoryMap.get('international'),
         tags: ['climate', 'energy', 'world'],
+        language: 'en' as const,
         status: 'published' as const,
         publishedAt: new Date(Date.now() - 18000_000),
       },
@@ -167,17 +179,140 @@ export async function ensureSeedData() {
         featuredImageAlt: 'University campus library',
         category: categoryMap.get('education'),
         tags: ['education', 'universities', 'research'],
+        language: 'en' as const,
         status: 'published' as const,
         publishedAt: new Date(Date.now() - 21600_000),
       },
     ];
 
-    for (const art of demoArticles) {
-      await Article.create({
-        ...art,
-        author: admin._id,
-        readingTime: 3,
-      });
+    for (const art of enDemoArticles) {
+      const exists = await Article.exists({ slug: art.slug });
+      if (!exists) {
+        await Article.create({ ...art, author: admin._id, readingTime: 3 });
+      }
+    }
+  }
+
+  const existingHi = await Article.countDocuments({ language: 'hi' });
+  if (existingHi === 0) {
+    await Article.updateMany(
+      { slug: /-hi$/ },
+      { $set: { language: 'hi' } }
+    ).catch(() => {});
+    const hiDemoArticles = [
+      {
+        title: 'लखनऊ समेत उत्तर प्रदेश के प्रमुख शहरों में डिजिटल पब्लिक इंफ्रास्ट्रक्चर का तेज़ विस्तार',
+        subtitle: 'नागरिक सेवाओं, ऑनलाइन भुगतान और स्मार्ट ट्रैफिक प्रणाली को नई गति मिलेगी।',
+        slug: 'lucknow-up-digital-public-infrastructure-expansion-hi',
+        shortDescription: 'राज्य सरकार और तकनीकी संस्थानों ने अगले दो वर्षों में टियर-2 और टियर-3 शहरों में डिजिटल सेवाएं मजबूत करने का रोडमैप जारी किया।',
+        content: '<p><strong>लखनऊ:</strong> उत्तर प्रदेश के प्रमुख शहरों में डिजिटल पब्लिक इंफ्रास्ट्रक्चर को और सुदृढ़ करने के लिए नई कार्ययोजना शुरू की गई है। इसके तहत नगर निगम सेवाएं, भूमि अभिलेख और डिजिटल भुगतान नेटवर्क एक ही मंच पर जुड़ेंगे।</p><h2>नागरिकों को सीधा लाभ</h2><p>अधिकारियों के अनुसार, ऑनलाइन पोर्टल और त्वरित सेवा केंद्रों से प्रमाणपत्र व अनुमति प्रक्रियाओं का समय काफी कम हो गया है।</p>',
+        featuredImage: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80',
+        featuredImageAlt: 'डिजिटल इंफ्रास्ट्रक्चर नेटवर्क',
+        category: categoryMap.get('national'),
+        tags: ['डिजिटल इंडिया', 'लखनऊ', 'उत्तर प्रदेश', 'प्रशासन'],
+        language: 'hi' as const,
+        isFeatured: true,
+        isBreaking: true,
+        isTrending: true,
+        status: 'published' as const,
+        publishedAt: new Date(),
+      },
+      {
+        title: 'विनिर्माण और इलेक्ट्रॉनिक्स निर्यात में तिमाही आधार पर मजबूत उछाल, नए औद्योगिक क्लस्टर सक्रिय',
+        subtitle: 'फार्मा, ऑटो कंपोनेंट्स और इलेक्ट्रॉनिक्स क्षेत्र ने निर्यात वृद्धि में निभाई प्रमुख भूमिका।',
+        slug: 'manufacturing-exports-quarterly-growth-hi',
+        shortDescription: 'वैश्विक आपूर्ति श्रृंखला में भारत की हिस्सेदारी बढ़ने से घरेलू औद्योगिक इकाइयों को नए ऑर्डर मिल रहे हैं।',
+        content: '<p>चालू तिमाही में घरेलू विनिर्माण क्षेत्र और निर्यात इकाइयों ने उत्साहजनक प्रदर्शन दर्ज किया है। विशेष आर्थिक क्षेत्रों और फ्रेट कॉरिडोर के विस्तार से लॉजिस्टिक्स लागत में कमी आई है।</p>',
+        featuredImage: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80',
+        featuredImageAlt: 'व्यापार एवं औद्योगिक केंद्र',
+        category: categoryMap.get('business'),
+        tags: ['अर्थव्यवस्था', 'व्यापार', 'निर्यात'],
+        language: 'hi' as const,
+        isFeatured: true,
+        isTrending: true,
+        status: 'published' as const,
+        publishedAt: new Date(Date.now() - 3600_000),
+      },
+      {
+        title: 'एआई गवर्नेंस और डेटा सुरक्षा मानकों पर संसदीय समिति की महत्वपूर्ण समीक्षा बैठक',
+        subtitle: 'नागरिकों की निजता, डिजिटल मीडिया और तकनीकी स्टार्टअप्स के लिए संतुलित ढांचे पर चर्चा।',
+        slug: 'parliamentary-committee-ai-governance-data-privacy-hi',
+        shortDescription: 'विशेषज्ञों और नीति निर्माताओं ने पारदर्शी एल्गोरिदम और साइबर सुरक्षा मानकों पर अपने सुझाव रखे।',
+        content: '<p>नई दिल्ली में आयोजित बैठक में तकनीकी विशेषज्ञों ने डेटा सुरक्षा, सिंथेटिक मीडिया की पहचान और सुरक्षित क्लाउड ढांचे पर विस्तृत प्रस्तुति दी।</p>',
+        featuredImage: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
+        featuredImageAlt: 'तकनीक एवं एआई सुरक्षा',
+        category: categoryMap.get('technology'),
+        tags: ['एआई', 'तकनीक', 'साइबर सुरक्षा'],
+        language: 'hi' as const,
+        isFeatured: true,
+        isEditorsPick: true,
+        status: 'published' as const,
+        publishedAt: new Date(Date.now() - 7200_000),
+      },
+      {
+        title: 'घरेलू क्रिकेट सत्र का आगाज़: युवा तेज़ गेंदबाज़ों और फिटनेस मानकों पर विशेष ध्यान',
+        subtitle: 'राज्य क्रिकेट संघों ने आधुनिक प्रशिक्षण केंद्रों और स्पोर्ट्स साइंस लैब का विस्तार किया।',
+        slug: 'domestic-cricket-season-youth-academies-hi',
+        shortDescription: 'आगामी रणजी और घरेलू प्रतियोगिताओं से पहले युवा खिलाड़ियों के लिए विशेष शिविर आयोजित।',
+        content: '<p>पूर्व खिलाड़ियों और चयनकर्ताओं ने लाल गेंद के क्रिकेट में निरंतरता और युवा तेज़ गेंदबाज़ों के कार्यभार प्रबंधन पर विशेष जोर दिया है।</p>',
+        featuredImage: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+        featuredImageAlt: 'क्रिकेट स्टेडियम',
+        category: categoryMap.get('sports'),
+        tags: ['क्रिकेट', 'खेल', 'भारत'],
+        language: 'hi' as const,
+        isTrending: true,
+        status: 'published' as const,
+        publishedAt: new Date(Date.now() - 10800_000),
+      },
+      {
+        title: 'लखनऊ-कानपुर-वाराणसी रूट पर नई इलेक्ट्रिक इंटरसिटी बस सेवा की शुरुआत',
+        subtitle: 'शून्य-प्रदूषण वातानुकूलित बसों में जीपीएस ट्रैकिंग और डिजिटल टिकटिंग की सुविधा।',
+        slug: 'up-electric-intercity-bus-fleet-hi',
+        shortDescription: 'दैनिक यात्रियों के लिए प्रमुख राजमार्गों पर फास्ट-चार्जिंग स्टेशन और आरामदायक सफर।',
+        content: '<p>राज्य परिवहन निगम ने प्रमुख इंटरसिटी मार्गों पर नई इलेक्ट्रिक बसें उतारकर हरित परिवहन की दिशा में बड़ा कदम उठाया है।</p>',
+        featuredImage: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80',
+        featuredImageAlt: 'इलेक्ट्रिक इंटरसिटी बस',
+        category: categoryMap.get('politics'),
+        tags: ['परिवहन', 'लखनऊ', 'ईवी'],
+        language: 'hi' as const,
+        status: 'published' as const,
+        publishedAt: new Date(Date.now() - 14400_000),
+      },
+      {
+        title: 'वैश्विक जलवायु सम्मेलन में स्वच्छ ऊर्जा ग्रिड और सौर भंडारण के लिए नए वित्तीय ढांचे पर सहमति',
+        subtitle: 'विकासशील देशों को नवीकरणीय ऊर्जा परियोजनाओं के लिए रियायती ऋण उपलब्ध होगा।',
+        slug: 'global-climate-summit-clean-grid-hi',
+        shortDescription: 'अंतरराष्ट्रीय ऊर्जा मंत्रियों ने सीमा-पार ग्रिड और बैटरी स्टोरेज निवेश बढ़ाने का संकल्प लिया।',
+        content: '<p>सम्मेलन में शामिल प्रतिनिधियों ने सौर व पवन ऊर्जा के भंडारण तथा आधुनिक पावर ग्रिड के विस्तार पर साझा सहमति जताई।</p>',
+        featuredImage: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&q=80',
+        featuredImageAlt: 'सौर ऊर्जा पैनल',
+        category: categoryMap.get('international'),
+        tags: ['जलवायु', 'ऊर्जा', 'विश्व'],
+        language: 'hi' as const,
+        status: 'published' as const,
+        publishedAt: new Date(Date.now() - 18000_000),
+      },
+      {
+        title: 'राष्ट्रीय विश्वविद्यालय संघ ने शुरू की 500 नई बहु-विषयक शोध फेलोशिप',
+        subtitle: 'बायोटेक्नोलॉजी, डेटा साइंस और मानविकी के युवा शोधकर्ताओं को मिलेगा अनुदान।',
+        slug: 'national-university-research-fellowships-hi',
+        shortDescription: 'देशभर के प्रमुख विश्वविद्यालयों में डॉक्टोरल और पोस्टडॉक्टोरल शोध के लिए आवेदन खुले।',
+        content: '<p>इस पहल का उद्देश्य सार्वजनिक विश्वविद्यालयों और क्षेत्रीय उद्योग प्रयोगशालाओं के बीच संयुक्त अनुसंधान को बढ़ावा देना है।</p>',
+        featuredImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+        featuredImageAlt: 'विश्वविद्यालय परिसर',
+        category: categoryMap.get('education'),
+        tags: ['शिक्षा', 'विश्वविद्यालय', 'शोध'],
+        language: 'hi' as const,
+        status: 'published' as const,
+        publishedAt: new Date(Date.now() - 21600_000),
+      },
+    ];
+
+    for (const art of hiDemoArticles) {
+      const exists = await Article.exists({ slug: art.slug });
+      if (!exists) {
+        await Article.create({ ...art, author: admin._id, readingTime: 3 });
+      }
     }
   }
 
@@ -200,7 +335,7 @@ export async function ensureSeedData() {
         description: 'Our business desk summarizes the week in markets and policy.',
         thumbnailUrl:
           'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=1200&q=80',
-        mediaUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        mediaUrl: '',
         createdBy: admin._id,
       },
     ]);

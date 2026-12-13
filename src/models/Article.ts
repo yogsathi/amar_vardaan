@@ -42,6 +42,7 @@ export interface IArticle extends Document {
   isEditorsPick: boolean;
   views: number;
   readingTime: number;
+  language: 'hi' | 'en';
   seoTitle: string;
   seoDescription: string;
   canonicalUrl: string;
@@ -88,6 +89,7 @@ const ArticleSchema = new Schema<IArticle>(
     isEditorsPick: { type: Boolean, default: false, index: true },
     views: { type: Number, default: 0, index: true },
     readingTime: { type: Number, default: 1 },
+    language: { type: String, enum: ['hi', 'en'], default: 'hi', index: true },
     seoTitle: { type: String, default: '', maxlength: 160 },
     seoDescription: { type: String, default: '', maxlength: 320 },
     canonicalUrl: { type: String, default: '' },
@@ -106,13 +108,16 @@ const ArticleSchema = new Schema<IArticle>(
   { timestamps: true }
 );
 
-ArticleSchema.index({
-  title: 'text',
-  subtitle: 'text',
-  shortDescription: 'text',
-  tags: 'text',
-  keywords: 'text',
-});
+ArticleSchema.index(
+  {
+    title: 'text',
+    subtitle: 'text',
+    shortDescription: 'text',
+    tags: 'text',
+    keywords: 'text',
+  },
+  { language_override: 'textLanguage' }
+);
 ArticleSchema.index({ status: 1, publishedAt: -1 });
 ArticleSchema.index({ status: 1, category: 1, publishedAt: -1 });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bold,
   Italic,
@@ -28,6 +28,14 @@ export function RichTextEditor({
   const [htmlMode, setHtmlMode] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [mediaInitialType, setMediaInitialType] = useState<'image' | 'video'>('image');
+
+  useEffect(() => {
+    if (editorRef.current && !htmlMode && editorRef.current.innerHTML !== value) {
+      editorRef.current.innerHTML = value || '';
+    }
+  }, [value, htmlMode]);
+
+  const isEmpty = !value || value === '<p><br></p>' || value === '<br>' || value.trim() === '';
 
   const exec = (command: string, val?: string) => {
     document.execCommand(command, false, val);
@@ -183,17 +191,24 @@ export function RichTextEditor({
           rows={14}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          placeholder="Write your story here..."
           className="w-full p-4 font-mono text-xs focus:outline-none"
         />
       ) : (
-        <div
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          onInput={(e) => onChange(e.currentTarget.innerHTML)}
-          dangerouslySetInnerHTML={{ __html: value }}
-          className="editorial-prose min-h-[320px] p-4 focus:outline-none"
-        />
+        <div className="relative">
+          {isEmpty && (
+            <span className="pointer-events-none absolute left-4 top-4 text-sm text-neutral-400">
+              Write your story here...
+            </span>
+          )}
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            onInput={(e) => onChange(e.currentTarget.innerHTML)}
+            className="editorial-prose min-h-[320px] p-4 focus:outline-none"
+          />
+        </div>
       )}
       <MediaPickerModal
         open={mediaOpen}

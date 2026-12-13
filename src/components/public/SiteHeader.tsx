@@ -101,7 +101,11 @@ export function SiteHeader({
 
   const toggleLang = (next: 'en' | 'hi') => {
     dispatch(setLang(next));
-    if (typeof window !== 'undefined') localStorage.setItem('av_lang', next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('av_lang', next);
+      document.cookie = `av_lang=${next}; path=/; max-age=31536000; SameSite=Lax`;
+    }
+    router.refresh();
   };
 
   useEffect(() => {
@@ -144,21 +148,21 @@ export function SiteHeader({
               <div className="inline-flex items-center rounded border border-neutral-300 bg-neutral-50 p-0.5 text-[10px] font-bold">
                 <button
                   type="button"
-                  onClick={() => toggleLang('en')}
-                  className={`rounded px-1.5 py-0.5 ${
-                    lang === 'en' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
                   onClick={() => toggleLang('hi')}
                   className={`rounded px-1.5 py-0.5 ${
                     lang === 'hi' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
                   }`}
                 >
                   हिन्दी
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleLang('en')}
+                  className={`rounded px-1.5 py-0.5 ${
+                    lang === 'en' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
+                  }`}
+                >
+                  EN
                 </button>
               </div>
               <span className="hidden sm:inline text-neutral-300">|</span>
@@ -269,7 +273,11 @@ export function SiteHeader({
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 gap-2 sm:gap-3">
           <div className="flex min-w-0 flex-1 items-center overflow-x-auto no-scrollbar gap-4 sm:gap-5 text-[13px] font-semibold text-neutral-800">
-            <Link href="/" className="shrink-0 font-black text-neutral-950 hover:text-[#c8102e]">
+            <Link
+              href="/"
+              title="Home"
+              className="shrink-0 font-black text-neutral-950 hover:text-[#c8102e] px-1 py-0.5 rounded"
+            >
               AV<span className="text-[#c8102e]">+</span>
             </Link>
             <Link href="/video-gallery" className="shrink-0 hover:text-[#c8102e]">

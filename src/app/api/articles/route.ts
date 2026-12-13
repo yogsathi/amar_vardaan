@@ -153,6 +153,7 @@ export async function POST(request: NextRequest) {
       keywords: data.keywords.map((k) => k.trim()).filter(Boolean),
       author: data.author || ctx.user.sub,
       status: data.status,
+      language: data.language || 'hi',
       publishedAt,
       scheduledAt,
       isFeatured: data.isFeatured,

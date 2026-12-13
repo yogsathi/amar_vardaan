@@ -43,6 +43,7 @@ export interface ArticleFormInitial {
   keywords?: string[];
   author?: string;
   status?: 'draft' | 'published' | 'scheduled';
+  language?: 'hi' | 'en';
   scheduledAt?: string;
   isFeatured?: boolean;
   isBreaking?: boolean;
@@ -66,7 +67,7 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
   const [subtitle, setSubtitle] = useState(initial?.subtitle || '');
   const [slug, setSlug] = useState(initial?.slug || '');
   const [shortDescription, setShortDescription] = useState(initial?.shortDescription || '');
-  const [content, setContent] = useState(initial?.content || '<p>Write your story here...</p>');
+  const [content, setContent] = useState(initial?.content || '');
   const [featuredImage, setFeaturedImage] = useState(initial?.featuredImage || '');
   const [featuredImageAlt, setFeaturedImageAlt] = useState(initial?.featuredImageAlt || '');
   const [featuredImageCaption, setFeaturedImageCaption] = useState(
@@ -83,6 +84,7 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
   const [status, setStatus] = useState<'draft' | 'published' | 'scheduled'>(
     initial?.status || 'draft'
   );
+  const [language, setLanguage] = useState<'hi' | 'en'>(initial?.language || 'hi');
   const [scheduledAt, setScheduledAt] = useState(
     initial?.scheduledAt ? initial.scheduledAt.slice(0, 16) : ''
   );
@@ -160,6 +162,7 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
         .filter(Boolean),
       author: author || undefined,
       status,
+      language,
       scheduledAt: status === 'scheduled' && scheduledAt ? new Date(scheduledAt).toISOString() : null,
       isFeatured,
       isBreaking,
@@ -332,6 +335,20 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
         <div className="lg:col-span-4 space-y-5">
           <div className="rounded border border-neutral-200 bg-white p-5 space-y-4">
             <h2 className="font-serif text-lg font-bold text-neutral-900">Publishing</h2>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-neutral-700">
+                Language / भाषा
+              </label>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as 'hi' | 'en')}
+                className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
+              >
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+
             <div>
               <label className="mb-1 block text-xs font-bold uppercase text-neutral-700">
                 Status

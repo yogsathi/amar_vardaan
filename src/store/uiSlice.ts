@@ -16,7 +16,7 @@ interface UiState {
 const initialState: UiState = {
   mobileMenuOpen: false,
   searchOpen: false,
-  lang: 'en',
+  lang: 'hi',
   toasts: [],
 };
 
