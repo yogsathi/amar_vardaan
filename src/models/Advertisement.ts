@@ -1,6 +1,29 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
 
-export type AdPlacement = 'header' | 'sidebar' | 'in_article' | 'homepage_banner';
+export type AdPlacement =
+  | 'header'
+  | 'sidebar'
+  | 'left_sidebar'
+  | 'right_sidebar'
+  | 'center_feed'
+  | 'full_width'
+  | 'in_article'
+  | 'homepage_banner'
+  | 'footer_banner'
+  | 'popup';
+
+export const AD_PLACEMENTS: AdPlacement[] = [
+  'header',
+  'sidebar',
+  'left_sidebar',
+  'right_sidebar',
+  'center_feed',
+  'full_width',
+  'in_article',
+  'homepage_banner',
+  'footer_banner',
+  'popup',
+];
 
 export interface IAdvertisement extends Document {
   title: string;
@@ -9,6 +32,8 @@ export interface IAdvertisement extends Document {
   targetUrl: string;
   altText: string;
   htmlCode: string;
+  heightPx?: number;
+  widthPercent?: number;
   startDate?: Date;
   endDate?: Date;
   isActive: boolean;
@@ -24,7 +49,7 @@ const AdvertisementSchema = new Schema<IAdvertisement>(
     title: { type: String, required: true, trim: true, maxlength: 140 },
     placement: {
       type: String,
-      enum: ['header', 'sidebar', 'in_article', 'homepage_banner'],
+      enum: AD_PLACEMENTS,
       required: true,
       index: true,
     },
@@ -32,6 +57,8 @@ const AdvertisementSchema = new Schema<IAdvertisement>(
     targetUrl: { type: String, default: '' },
     altText: { type: String, default: '' },
     htmlCode: { type: String, default: '' },
+    heightPx: { type: Number, default: 0 },
+    widthPercent: { type: Number, default: 100 },
     startDate: { type: Date },
     endDate: { type: Date },
     isActive: { type: Boolean, default: true, index: true },

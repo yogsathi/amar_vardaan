@@ -49,12 +49,29 @@ export async function POST(request: NextRequest) {
     }
 
     const data = parsed.data;
-    const ad = await Advertisement.create({
-      ...data,
-      startDate: data.startDate ? new Date(data.startDate) : undefined,
-      endDate: data.endDate ? new Date(data.endDate) : undefined,
-      createdBy: ctx.user.sub,
-    });
+    const targetPlacements =
+      data.placements && data.placements.length > 0 ? data.placements : [data.placement];
+
+    const createdAds = await Promise.all(
+      targetPlacements.map((pl) =>
+        Advertisement.create({
+          title: data.title,
+          placement: pl,
+          imageUrl: data.imageUrl,
+          targetUrl: data.targetUrl,
+          altText: data.altText,
+          htmlCode: data.htmlCode,
+          heightPx: data.heightPx ?? 0,
+          widthPercent: data.widthPercent ?? 100,
+          startDate: data.startDate ? new Date(data.startDate) : undefined,
+          endDate: data.endDate ? new Date(data.endDate) : undefined,
+          isActive: data.isActive,
+          createdBy: ctx.user.sub,
+        })
+      )
+    );
+
+    const ad = createdAds[0];
 
     await logActivity({
       userId: ctx.user.sub,
@@ -62,11 +79,11 @@ export async function POST(request: NextRequest) {
       action: 'AD_CREATED',
       resource: 'advertisement',
       resourceId: String(ad._id),
-      details: `Created ad "${ad.title}" (${ad.placement})`,
+      details: `Created ad "${ad.title}" (${targetPlacements.join(', ')})`,
       headers: request.headers,
     });
 
-    return jsonSuccess({ ad }, 201);
+    return jsonSuccess({ ad, ads: createdAds }, 201);
   } catch (err) {
     console.error('[POST Ad Error]', err);
     return jsonError('Failed to create advertisement', 500);

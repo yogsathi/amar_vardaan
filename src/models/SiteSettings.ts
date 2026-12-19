@@ -1,5 +1,24 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
 
+export interface IHomepageBlock {
+  enabled: boolean;
+  title: string;
+  source: 'featured' | 'latest' | 'trending' | 'breaking' | 'desh_videsh' | 'category';
+  categorySlug: string;
+  limit: number;
+}
+
+export interface IHomepageBlocksConfig {
+  showTopAd: boolean;
+  showBigBreaking: boolean;
+  bigBreakingHeading: string;
+  bigBreakingBadge: string;
+  topLeft: IHomepageBlock;
+  topRight: IHomepageBlock;
+  bottomLeft: IHomepageBlock;
+  bottomRight: IHomepageBlock;
+}
+
 export interface IHomepageSection {
   id: string;
   title: string;
@@ -52,6 +71,7 @@ export interface ISiteSettings extends Document {
     showSocialLinks: boolean;
   };
   homepageSections: IHomepageSection[];
+  homepageBlocks: IHomepageBlocksConfig;
   newsletterSettings: {
     enabled: boolean;
     heading: string;
@@ -99,7 +119,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       type: String,
       default: 'Independent Journalism, National Perspectives & Editorial Depth',
     },
-    logoUrl: { type: String, default: '/images/amar-vardan-logo.jpg' },
+    logoUrl: { type: String, default: '/images/amar-vardan-logo.png' },
     faviconUrl: { type: String, default: '/favicon.ico' },
     contact: {
       email: { type: String, default: 'amarvardanmagazine@gmail.com' },
@@ -223,6 +243,40 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       tickerText: { type: String, default: 'Live updates from Amar Vardan Magazine Newsroom' },
       viewerCount: { type: Number, default: 1200 },
       streamUrl: { type: String, default: '' },
+    },
+    homepageBlocks: {
+      showTopAd: { type: Boolean, default: true },
+      showBigBreaking: { type: Boolean, default: true },
+      bigBreakingHeading: { type: String, default: 'अहम खबरें' },
+      bigBreakingBadge: { type: String, default: 'BIG BREAKING' },
+      topLeft: {
+        enabled: { type: Boolean, default: true },
+        title: { type: String, default: 'बड़ी खबरें' },
+        source: { type: String, default: 'featured' },
+        categorySlug: { type: String, default: '' },
+        limit: { type: Number, default: 5 },
+      },
+      topRight: {
+        enabled: { type: Boolean, default: true },
+        title: { type: String, default: 'ताज़ा खबरें' },
+        source: { type: String, default: 'latest' },
+        categorySlug: { type: String, default: '' },
+        limit: { type: Number, default: 5 },
+      },
+      bottomLeft: {
+        enabled: { type: Boolean, default: true },
+        title: { type: String, default: 'देश-विदेश' },
+        source: { type: String, default: 'desh_videsh' },
+        categorySlug: { type: String, default: 'national' },
+        limit: { type: Number, default: 5 },
+      },
+      bottomRight: {
+        enabled: { type: Boolean, default: true },
+        title: { type: String, default: 'ट्रेंडिंग / ब्रेकिंग' },
+        source: { type: String, default: 'trending' },
+        categorySlug: { type: String, default: '' },
+        limit: { type: Number, default: 5 },
+      },
     },
   },
   { timestamps: true }

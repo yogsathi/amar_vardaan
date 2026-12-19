@@ -101,13 +101,29 @@ export const userUpdateSchema = z.object({
     .optional(),
 });
 
+const adPlacementEnum = z.enum([
+  'header',
+  'sidebar',
+  'left_sidebar',
+  'right_sidebar',
+  'center_feed',
+  'full_width',
+  'in_article',
+  'homepage_banner',
+  'footer_banner',
+  'popup',
+]);
+
 export const advertisementSchema = z.object({
   title: z.string().min(2).max(140),
-  placement: z.enum(['header', 'sidebar', 'in_article', 'homepage_banner']),
+  placement: adPlacementEnum,
+  placements: z.array(adPlacementEnum).optional(),
   imageUrl: z.string().max(500).optional().default(''),
   targetUrl: z.string().max(500).optional().default(''),
   altText: z.string().max(200).optional().default(''),
   htmlCode: z.string().max(5000).optional().default(''),
+  heightPx: z.number().min(0).max(800).optional().default(0),
+  widthPercent: z.number().min(10).max(100).optional().default(100),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),
   isActive: z.boolean().optional().default(true),

@@ -14,6 +14,25 @@ interface HomepageSection {
   order: number;
 }
 
+interface HomepageBlockConfig {
+  enabled: boolean;
+  title: string;
+  source: 'featured' | 'latest' | 'trending' | 'breaking' | 'desh_videsh' | 'category';
+  categorySlug: string;
+  limit: number;
+}
+
+interface HomepageBlocksState {
+  showTopAd: boolean;
+  showBigBreaking: boolean;
+  bigBreakingHeading: string;
+  bigBreakingBadge: string;
+  topLeft: HomepageBlockConfig;
+  topRight: HomepageBlockConfig;
+  bottomLeft: HomepageBlockConfig;
+  bottomRight: HomepageBlockConfig;
+}
+
 interface SettingsState {
   siteName: string;
   tagline: string;
@@ -43,7 +62,19 @@ interface SettingsState {
   analytics: { gaMeasurementId: string; gscVerificationCode: string };
   seoDefaults: { defaultTitle: string; defaultDescription: string; robotsTxt: string };
   homepageSections: HomepageSection[];
+  homepageBlocks?: HomepageBlocksState;
 }
+
+const DEFAULT_HOMEPAGE_BLOCKS: HomepageBlocksState = {
+  showTopAd: true,
+  showBigBreaking: true,
+  bigBreakingHeading: 'अहम खबरें',
+  bigBreakingBadge: 'BIG BREAKING',
+  topLeft: { enabled: true, title: 'बड़ी खबरें', source: 'featured', categorySlug: '', limit: 5 },
+  topRight: { enabled: true, title: 'ताज़ा खबरें', source: 'latest', categorySlug: '', limit: 5 },
+  bottomLeft: { enabled: true, title: 'देश-विदेश', source: 'desh_videsh', categorySlug: 'national', limit: 5 },
+  bottomRight: { enabled: true, title: 'ट्रेंडिंग / ब्रेकिंग', source: 'trending', categorySlug: '', limit: 5 },
+};
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<SettingsState | null>(null);
@@ -92,6 +123,27 @@ export default function AdminSettingsPage() {
   }
 
   const sortedSections = [...settings.homepageSections].sort((a, b) => a.order - b.order);
+  const blocks: HomepageBlocksState = {
+    ...DEFAULT_HOMEPAGE_BLOCKS,
+    ...(settings.homepageBlocks || {}),
+    topLeft: { ...DEFAULT_HOMEPAGE_BLOCKS.topLeft, ...(settings.homepageBlocks?.topLeft || {}) },
+    topRight: { ...DEFAULT_HOMEPAGE_BLOCKS.topRight, ...(settings.homepageBlocks?.topRight || {}) },
+    bottomLeft: { ...DEFAULT_HOMEPAGE_BLOCKS.bottomLeft, ...(settings.homepageBlocks?.bottomLeft || {}) },
+    bottomRight: { ...DEFAULT_HOMEPAGE_BLOCKS.bottomRight, ...(settings.homepageBlocks?.bottomRight || {}) },
+  };
+
+  const updateBlock = (
+    key: 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight',
+    patch: Partial<HomepageBlockConfig>
+  ) => {
+    setSettings({
+      ...settings,
+      homepageBlocks: {
+        ...blocks,
+        [key]: { ...blocks[key], ...patch },
+      },
+    });
+  };
 
   return (
     <AdminShell>
@@ -394,6 +446,173 @@ export default function AdminSettingsPage() {
                 />
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* 4-Block Wireframe & Big Breaking Manager */}
+        <div className="rounded border border-neutral-200 bg-white p-5 space-y-5">
+          <div>
+            <h2 className="font-serif text-lg font-bold">
+              Homepage Breaking Ticker &amp; 4-Block Grid (अहम खबरें व 4 ब्लॉक)
+            </h2>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Control the top Advertisement, Big Breaking Ticker, and the 4 editorial blocks (Top-Left, Top-Right, Bottom-Left, Bottom-Right).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 rounded border border-neutral-200 bg-neutral-50 p-4">
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={blocks.showTopAd}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    homepageBlocks: { ...blocks, showTopAd: e.target.checked },
+                  })
+                }
+              />
+              Show Top Advertisement Banner
+            </label>
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={blocks.showBigBreaking}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    homepageBlocks: { ...blocks, showBigBreaking: e.target.checked },
+                  })
+                }
+              />
+              Show &ldquo;अहम खबरें / Big Breaking&rdquo; Ticker
+            </label>
+            <div>
+              <label className="block text-xs font-bold text-neutral-600 mb-1">
+                Big Breaking Center Heading
+              </label>
+              <input
+                type="text"
+                value={blocks.bigBreakingHeading}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    homepageBlocks: { ...blocks, bigBreakingHeading: e.target.value },
+                  })
+                }
+                className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-neutral-600 mb-1">
+                Ticker Badge Label
+              </label>
+              <input
+                type="text"
+                value={blocks.bigBreakingBadge}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    homepageBlocks: { ...blocks, bigBreakingBadge: e.target.value },
+                  })
+                }
+                className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {(
+              [
+                { key: 'topLeft', label: 'Top-Left Block (ऊपर बायाँ)' },
+                { key: 'topRight', label: 'Top-Right Block (ऊपर दायाँ)' },
+                { key: 'bottomLeft', label: 'Bottom-Left Block (नीचे बायाँ)' },
+                { key: 'bottomRight', label: 'Bottom-Right Block (नीचे दायाँ)' },
+              ] as const
+            ).map(({ key, label }) => {
+              const blk = blocks[key];
+              return (
+                <div key={key} className="rounded border border-neutral-200 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#c8102e]">
+                      {label}
+                    </span>
+                    <label className="flex items-center gap-1.5 text-xs font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={blk.enabled}
+                        onChange={(e) => updateBlock(key, { enabled: e.target.checked })}
+                      />
+                      Enabled
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-neutral-500 mb-1">
+                        Block Heading
+                      </label>
+                      <input
+                        type="text"
+                        value={blk.title}
+                        onChange={(e) => updateBlock(key, { title: e.target.value })}
+                        className="w-full rounded border border-neutral-300 px-2.5 py-1.5 text-sm font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-neutral-500 mb-1">
+                        News Source
+                      </label>
+                      <select
+                        value={blk.source}
+                        onChange={(e) =>
+                          updateBlock(key, {
+                            source: e.target.value as HomepageBlockConfig['source'],
+                          })
+                        }
+                        className="w-full rounded border border-neutral-300 px-2.5 py-1.5 text-sm"
+                      >
+                        <option value="featured">Featured / बड़ी खबरें</option>
+                        <option value="latest">Latest / ताज़ा खबरें</option>
+                        <option value="desh_videsh">National &amp; International / देश-विदेश</option>
+                        <option value="trending">Trending / ट्रेंडिंग</option>
+                        <option value="breaking">Breaking / ब्रेकिंग</option>
+                        <option value="category">Specific Category Slug</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-neutral-500 mb-1">
+                        Category Slug (if Category)
+                      </label>
+                      <input
+                        type="text"
+                        value={blk.categorySlug}
+                        onChange={(e) => updateBlock(key, { categorySlug: e.target.value })}
+                        placeholder="e.g. politics"
+                        disabled={blk.source !== 'category'}
+                        className="w-full rounded border border-neutral-300 px-2.5 py-1 text-xs disabled:bg-neutral-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-neutral-500 mb-1">
+                        Number of Articles
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={blk.limit}
+                        onChange={(e) =>
+                          updateBlock(key, { limit: Number(e.target.value) || 5 })
+                        }
+                        className="w-full rounded border border-neutral-300 px-2.5 py-1 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

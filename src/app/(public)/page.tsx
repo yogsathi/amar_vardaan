@@ -6,10 +6,13 @@ import { Article } from '@/models/Article';
 import { Category } from '@/models/Category';
 import { GalleryItem } from '@/models/GalleryItem';
 import { getOrCreateSettings } from '@/lib/settings';
+import type { IHomepageBlock } from '@/models/SiteSettings';
 import { ArticleCard, type ArticleCardData } from '@/components/public/ArticleCard';
 import { AdSlot } from '@/components/public/AdSlot';
 import { AudioBriefingPlayer } from '@/components/public/AudioBriefingPlayer';
 import { HomepagePoll } from '@/components/public/HomepagePoll';
+import { CenterVideoShowcase } from '@/components/public/CenterVideoShowcase';
+import { FeedArticleCard } from '@/components/public/FeedArticleCard';
 import { T, CatName } from '@/components/public/TranslatedText';
 import { env } from '@/lib/env';
 import { ensureSeedData } from '@/lib/seedData';
@@ -205,6 +208,125 @@ export default async function HomePage() {
     (s) => s.type === 'category_grid' && (categoryArticlesMap.get(s.id)?.length || 0) > 0
   );
 
+  // Admin-configurable 4-Block Wireframe & Big Breaking Ticker
+  const blocksCfg = {
+    showTopAd: settings?.homepageBlocks?.showTopAd ?? true,
+    showBigBreaking: settings?.homepageBlocks?.showBigBreaking ?? true,
+    bigBreakingHeading: settings?.homepageBlocks?.bigBreakingHeading || 'अहम खबरें',
+    bigBreakingBadge: settings?.homepageBlocks?.bigBreakingBadge || 'BIG BREAKING',
+    topLeft: settings?.homepageBlocks?.topLeft || {
+      enabled: true,
+      title: 'बड़ी खबरें',
+      source: 'featured' as const,
+      categorySlug: '',
+      limit: 5,
+    },
+    topRight: settings?.homepageBlocks?.topRight || {
+      enabled: true,
+      title: 'ताज़ा खबरें',
+      source: 'latest' as const,
+      categorySlug: '',
+      limit: 5,
+    },
+    bottomLeft: settings?.homepageBlocks?.bottomLeft || {
+      enabled: true,
+      title: 'देश-विदेश',
+      source: 'desh_videsh' as const,
+      categorySlug: 'national',
+      limit: 5,
+    },
+    bottomRight: settings?.homepageBlocks?.bottomRight || {
+      enabled: true,
+      title: 'ट्रेंडिंग / ब्रेकिंग',
+      source: 'trending' as const,
+      categorySlug: '',
+      limit: 5,
+    },
+  };
+
+  // Preload desh_videsh (national + international) and any custom block category slugs
+  const customBlockSlugs = [
+    blocksCfg.topLeft,
+    blocksCfg.topRight,
+    blocksCfg.bottomLeft,
+    blocksCfg.bottomRight,
+  ]
+    .filter((b) => b.enabled && b.source === 'category' && b.categorySlug)
+    .map((b) => b.categorySlug);
+
+  const extraCatDocs = await Category.find({
+    slug: { $in: Array.from(new Set(['national', 'international', ...customBlockSlugs])) },
+  })
+    .select('_id slug')
+    .lean();
+  const extraCatIdBySlug = new Map(extraCatDocs.map((c) => [c.slug, c._id]));
+
+  const deshVideshIds = ['national', 'international']
+    .map((s) => extraCatIdBySlug.get(s))
+    .filter(Boolean);
+
+  const deshVideshRaw =
+    deshVideshIds.length > 0
+      ? await Article.find({ ...baseFilter, category: { $in: deshVideshIds } })
+          .sort({ publishedAt: -1 })
+          .limit(8)
+          .select('-content -revisions')
+          .populate('category', 'name slug')
+          .populate('author', 'name slug')
+          .lean()
+      : [];
+  const deshVideshArticles = serializeArticles(deshVideshRaw);
+
+  const customBlockMap = new Map<string, ArticleCardData[]>();
+  await Promise.all(
+    customBlockSlugs.map(async (slug) => {
+      if (customBlockMap.has(slug)) return;
+      const cid = extraCatIdBySlug.get(slug);
+      if (!cid) return;
+      const docs = await Article.find({ ...baseFilter, category: cid })
+        .sort({ publishedAt: -1 })
+        .limit(8)
+        .select('-content -revisions')
+        .populate('category', 'name slug')
+        .populate('author', 'name slug')
+        .lean();
+      customBlockMap.set(slug, serializeArticles(docs));
+    })
+  );
+
+  const resolveBlockArticles = (blk: IHomepageBlock): { items: ArticleCardData[]; href: string } => {
+    const limit = blk.limit || 5;
+    switch (blk.source) {
+      case 'featured':
+        return { items: featured.slice(0, limit), href: '/latest' };
+      case 'breaking':
+        return {
+          items: (breaking.length > 0 ? breaking : latest).slice(0, limit),
+          href: '/breaking',
+        };
+      case 'trending':
+        return {
+          items: (trending.length > 0 ? trending : latest).slice(0, limit),
+          href: '/latest',
+        };
+      case 'desh_videsh':
+        return {
+          items: (deshVideshArticles.length > 0 ? deshVideshArticles : latest).slice(0, limit),
+          href: '/category/national',
+        };
+      case 'category':
+        return {
+          items: (customBlockMap.get(blk.categorySlug) || latest).slice(0, limit),
+          href: blk.categorySlug ? `/category/${blk.categorySlug}` : '/latest',
+        };
+      case 'latest':
+      default:
+        return { items: latest.slice(0, limit), href: '/latest' };
+    }
+  };
+
+  const tickerItems = breaking.length > 0 ? breaking : latest.slice(0, 5);
+
   const organizationLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsMediaOrganization',
@@ -275,107 +397,223 @@ export default async function HomePage() {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-5">
-        {/* 1. BROADSHEET 3-COLUMN HERO + FEED (Screenshots 1 & 2) */}
+        {/* 0A. TOP ADVERTISEMENT BANNER (Wireframe Top) */}
+        {blocksCfg.showTopAd && (
+          <section aria-label="Top Advertisement" className="mb-5">
+            <span className="mb-1 block text-center text-[10px] uppercase tracking-wider text-neutral-400">
+              <T k="advertisement" />
+            </span>
+            <AdSlot placement="homepage_banner" />
+            <div className="mt-1 rounded border border-dashed border-neutral-300 bg-neutral-100/80 py-3 px-4 flex flex-wrap items-center justify-center gap-3 text-center">
+              <span className="text-xs font-semibold text-neutral-600">
+                <T k="advertiseWithUs" />
+              </span>
+              <Link
+                href="/contact?subject=%E0%A4%B5%E0%A4%BF%E0%A4%9C%E0%A5%8D%E0%A4%9E%E0%A4%BE%E0%A4%AA%E0%A4%A8%20%E0%A4%95%E0%A5%87%20%E0%A4%B2%E0%A4%BF%E0%A4%8F%20%E0%A4%B8%E0%A4%82%E0%A4%AA%E0%A4%B0%E0%A5%8D%E0%A4%95"
+                className="rounded bg-[#c8102e] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#9e0c24]"
+              >
+                <T k="advertise" />
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {/* 0C. 4-BLOCK EDITORIAL GRID (Left/Right Top & Left/Right Bottom) */}
+        <section aria-label="Featured 4-Block News Grid" className="mb-8">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {(
+              [
+                { key: 'topLeft', cfg: blocksCfg.topLeft },
+                { key: 'topRight', cfg: blocksCfg.topRight },
+                { key: 'bottomLeft', cfg: blocksCfg.bottomLeft },
+                { key: 'bottomRight', cfg: blocksCfg.bottomRight },
+              ] as const
+            )
+              .filter(({ cfg }) => cfg.enabled)
+              .map(({ key, cfg }) => {
+                const { items, href } = resolveBlockArticles(cfg);
+                return (
+                  <div
+                    key={key}
+                    className="rounded-lg border border-neutral-200 bg-white p-4 shadow-2xs"
+                  >
+                    <div className="mb-3 flex items-center justify-between border-b-2 border-neutral-900 pb-2">
+                      <h2 className="text-base sm:text-lg font-extrabold text-neutral-950 flex items-center gap-2">
+                        <span className="h-4 w-1 bg-[#c8102e] rounded-full" />
+                        {cfg.title}
+                      </h2>
+                      <Link
+                        href={href}
+                        className="inline-flex items-center gap-0.5 text-xs font-bold text-[#c8102e] hover:underline"
+                      >
+                        <T k="viewAll" /> <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                    <div className="divide-y divide-neutral-200">
+                      {items.map((art) => (
+                        <article
+                          key={`${key}-${art._id}`}
+                          className="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3 group"
+                        >
+                          <div className="min-w-0 flex-1">
+                            {art.category && (
+                              <Link
+                                href={`/category/${art.category.slug}`}
+                                className="inline-block text-[10px] font-bold uppercase tracking-wide text-[#c8102e] mb-0.5"
+                              >
+                                <CatName name={art.category.name} slug={art.category.slug} />
+                              </Link>
+                            )}
+                            <h3 className="text-sm font-semibold leading-snug text-neutral-900 group-hover:text-[#c8102e] line-clamp-2">
+                              <Link href={`/news/${art.slug}`}>{art.title}</Link>
+                            </h3>
+                          </div>
+                          {art.featuredImage && (
+                            <Link
+                              href={`/news/${art.slug}`}
+                              className="shrink-0 w-20 h-14 overflow-hidden rounded bg-neutral-100"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={art.featuredImage}
+                                alt={art.featuredImageAlt || art.title}
+                                loading="lazy"
+                                className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            </Link>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </section>
+
+        {/* 1. BROADSHEET 3-COLUMN HERO + FEED */}
         {heroSection && (
           lead ? (
-            <section aria-label={heroSection.title}>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* LEFT COLUMN: Top thumbnail brief + category-labeled briefs */}
-                <div className="lg:col-span-3 order-2 lg:order-1 flex flex-col divide-y divide-neutral-200">
-                  {leftTop && (
-                    <article className="pb-4 group">
-                      <h3 className="text-[15px] font-medium leading-snug text-neutral-900 group-hover:text-[#c8102e]">
-                        <Link href={`/news/${leftTop.slug}`}>{leftTop.title}</Link>
-                      </h3>
-                      {leftTop.featuredImage && (
-                        <Link
-                          href={`/news/${leftTop.slug}`}
-                          className="mt-2.5 block overflow-hidden rounded-md bg-neutral-100 aspect-[16/10]"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={leftTop.featuredImage}
-                            alt={leftTop.featuredImageAlt || leftTop.title}
-                            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </Link>
-                      )}
-                    </article>
-                  )}
+            <section aria-label="Featured Stories">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+                {/* LEFT COLUMN: ताज़ा खबरें (Latest News List) + Brand Box (Sticky on scroll) */}
+                <div className="lg:col-span-3 order-2 lg:order-1 space-y-5 lg:sticky lg:top-14">
+                  <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-2xs">
+                    <h2 className="mb-3 border-b border-neutral-200 pb-2 text-base font-extrabold text-neutral-950">
+                      {lang === 'hi' ? 'ताज़ा खबरें' : 'Latest News'}
+                    </h2>
+                    <div className="divide-y divide-neutral-100">
+                      {latest.slice(0, 8).map((brief) => (
+                        <article key={`left-taaza-${brief._id}`} className="py-2.5 first:pt-0 last:pb-0 group">
+                          <h3 className="text-[13px] font-semibold leading-snug text-neutral-900 group-hover:text-[#c8102e]">
+                            <Link href={`/news/${brief.slug}`}>
+                              {brief.category && (
+                                <span className="text-[#c8102e]">
+                                  <CatName name={brief.category.name} slug={brief.category.slug} />:{' '}
+                                </span>
+                              )}
+                              {brief.title}
+                            </Link>
+                          </h3>
+                          {brief.publishedAt && (
+                            <span className="mt-1 block text-[10px] text-neutral-400">
+                              {new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                              }).format(new Date(brief.publishedAt))}
+                            </span>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  </div>
 
-                  {leftBriefs.map((brief) => (
-                    <article key={brief._id} className="py-3.5 group">
-                      {brief.category && (
-                        <Link
-                          href={`/category/${brief.category.slug}`}
-                          className="block text-[11px] font-bold text-[#c8102e] mb-1"
-                        >
-                          <CatName name={brief.category.name} slug={brief.category.slug} />
-                        </Link>
-                      )}
-                      <h3 className="text-[14px] font-medium leading-snug text-neutral-900 group-hover:text-[#c8102e]">
-                        <Link href={`/news/${brief.slug}`}>{brief.title}</Link>
-                      </h3>
-                    </article>
-                  ))}
+                  {/* Left Sidebar Ad Slot (Admin Manageable) */}
+                  <AdSlot placement="left_sidebar" />
 
-                  <div className="pt-4 pb-4">
-                    <div className="rounded-lg border border-red-100 bg-red-50/40 p-4 text-center">
-                      <p className="text-xs font-bold text-neutral-800">
-                        <T k="stayUpdated" />
-                      </p>
+                  {/* Brand Editorial Box */}
+                  <div className="rounded-lg border border-neutral-200 bg-white p-4 text-center shadow-2xs">
+                    <p className="font-serif text-lg font-black text-[#c8102e]">
+                      {settings?.siteName || 'अमर वरदान'}
+                    </p>
+                    <p className="mt-1 text-[11px] font-semibold text-neutral-500">
+                      • निष्पक्ष • निर्भीक • निरंतर
+                    </p>
+                    <div className="mt-3 flex flex-col gap-2">
+                      <Link
+                        href="/epaper"
+                        className="rounded border border-neutral-300 bg-neutral-50 py-1.5 text-xs font-bold text-neutral-800 hover:border-[#c8102e] hover:text-[#c8102e]"
+                      >
+                        {lang === 'hi' ? 'ई-पेपर पढ़ें' : 'Read e-Paper'}
+                      </Link>
                       <Link
                         href="/breaking"
-                        className="mt-2.5 inline-block w-full rounded bg-[#c8102e] py-2 text-xs font-bold text-white hover:bg-[#9e0c24]"
+                        className="rounded bg-[#c8102e] py-1.5 text-xs font-bold text-white hover:bg-[#9e0c24]"
                       >
                         <T k="watchNow" />
                       </Link>
                     </div>
                   </div>
-
-                  {/* Additional Left Briefs to balance column height */}
-                  {(leftExtraBriefs.length > 0 ? leftExtraBriefs : trending.slice(0, 3)).map((brief) => (
-                    <article key={`left-ext-${brief._id}`} className="py-3.5 group">
-                      {brief.category && (
-                        <Link
-                          href={`/category/${brief.category.slug}`}
-                          className="block text-[11px] font-bold text-[#c8102e] mb-1"
-                        >
-                          <CatName name={brief.category.name} slug={brief.category.slug} />
-                        </Link>
-                      )}
-                      <h3 className="text-[14px] font-medium leading-snug text-neutral-900 group-hover:text-[#c8102e]">
-                        <Link href={`/news/${brief.slug}`}>{brief.title}</Link>
-                      </h3>
-                    </article>
-                  ))}
                 </div>
 
-                {/* CENTER COLUMN: Headline ABOVE large rounded hero image + Broadsheet rows */}
-                <div className="lg:col-span-6 order-1 lg:order-2">
-                  <article className="group pb-5 border-b border-neutral-200">
-                    <h1 className="text-2xl sm:text-[28px] font-extrabold leading-tight tracking-tight text-neutral-950 group-hover:text-[#c8102e] transition-colors">
-                      <Link href={`/news/${lead.slug}`}>{lead.title}</Link>
-                    </h1>
-                    <Link
-                      href={`/news/${lead.slug}`}
-                      className="mt-3 block overflow-hidden rounded-lg bg-neutral-100 aspect-[16/10]"
-                    >
+                {/* CENTER COLUMN: Live Broadcast Card (Click -> /breaking) -> Auto-Play Video + Horizontal Scroll -> News Feed */}
+                <div className="lg:col-span-6 order-1 lg:order-2 space-y-5">
+                  {/* Live Broadcast / Lead Live Card (Redirects to /breaking on click) */}
+                  <Link
+                    href="/breaking"
+                    className="block rounded-lg border border-neutral-200 bg-white p-4 shadow-2xs group hover:border-[#c8102e] transition-colors"
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="inline-flex items-center gap-1 rounded bg-[#c8102e] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                        <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                        LIVE
+                      </span>
+                      <span className="text-xs font-bold text-neutral-500">
+                        {settings?.liveBroadcast?.location || 'Amar Vardan Live'}
+                      </span>
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold leading-snug text-neutral-950 group-hover:text-[#c8102e] transition-colors">
+                      {settings?.liveBroadcast?.isLive && settings?.liveBroadcast?.headline
+                        ? settings.liveBroadcast.headline
+                        : lead.title}
+                    </h2>
+                    <div className="relative mt-3 overflow-hidden rounded-lg bg-neutral-900 aspect-[16/9]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={leadImg}
-                        alt={lead.featuredImageAlt || lead.title}
+                        src={
+                          (videosRaw[0]?.thumbnailUrl as string) || leadImg
+                        }
+                        alt={settings?.liveBroadcast?.headline || lead.title}
                         className="h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                       />
-                    </Link>
-                  </article>
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded bg-black/75 px-2.5 py-1 text-[11px] font-bold text-white">
+                        <PlayCircle className="h-3.5 w-3.5 text-[#ff4d67]" />
+                        {lang === 'hi' ? 'लाइव प्रसारण देखें' : 'Watch Live Broadcast'}
+                      </span>
+                    </div>
+                    {breaking.length > 0 && (
+                      <ul className="mt-3 space-y-1.5 border-t border-neutral-100 pt-2.5 text-xs font-semibold text-neutral-700">
+                        {breaking.slice(0, 2).map((b) => (
+                          <li key={`live-bul-${b._id}`} className="flex items-center gap-2">
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#c8102e]" />
+                            <span className="line-clamp-1">{b.title}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Link>
 
-                  {/* Center Feed Rows (Text Left, Rounded Thumbnail Right) */}
-                  <div className="divide-y divide-neutral-200">
-                    {centerFeed.map((art) => (
-                      <ArticleCard key={art._id} article={art} variant="broadsheet" />
-                    ))}
-                  </div>
+                  {/* Auto-Play Latest Video + Horizontal Video Scroll */}
+                  {videosRaw.length > 0 && (
+                    <CenterVideoShowcase
+                      videos={videosRaw.map((v) => ({
+                        _id: String(v._id),
+                        title: String(v.title || ''),
+                        mediaUrl: String(v.mediaUrl || ''),
+                        thumbnailUrl: String(v.thumbnailUrl || ''),
+                      }))}
+                    />
+                  )}
 
                   {/* Audio Briefing Player (Admin Configurable) */}
                   {(settings?.audioBriefing?.enabled ?? true) && (
@@ -388,68 +626,103 @@ export default async function HomePage() {
                     />
                   )}
 
-                  {/* Additional Center Stories below Audio Player to balance column height */}
+                  {/* Center News Feed Ad Slot (Admin Manageable) */}
+                  <AdSlot placement="center_feed" />
+
+                  {/* Rich News Feed Cards with Share & Bookmark Footer */}
+                  <div className="space-y-4">
+                    {centerFeed.map((art) => (
+                      <FeedArticleCard key={`feed-${art._id}`} article={art} />
+                    ))}
+                  </div>
+
+                  {/* Additional Center Stories */}
                   {centerBottomFeed.length > 0 && (
-                    <div className="mt-5 divide-y divide-neutral-200 border-t border-neutral-200">
+                    <div className="space-y-4">
                       {centerBottomFeed.map((art) => (
-                        <ArticleCard key={`center-btm-${art._id}`} article={art} variant="broadsheet" />
+                        <FeedArticleCard key={`center-btm-${art._id}`} article={art} />
                       ))}
                     </div>
                   )}
                 </div>
 
-                {/* RIGHT COLUMN: Advertisement + Featured Videos + Most Read */}
-                <div className="lg:col-span-3 order-3 space-y-6">
-                  <div className="text-center">
-                    <span className="mb-1 block text-[11px] text-neutral-400">
-                      <T k="advertisement" />
-                    </span>
-                    <AdSlot placement="sidebar" />
-                    <div className="mt-1 rounded bg-neutral-200/70 min-h-[210px] flex items-center justify-center text-xs text-neutral-500 border border-neutral-200">
-                      <Link href="/advertise" className="hover:text-[#c8102e] px-4 text-center">
-                        <T k="advertiseWithUs" />
-                      </Link>
+                {/* RIGHT COLUMN: ट्रेंडिंग (Trending) + Advertisement + Poll (Sticky on scroll) */}
+                <div className="lg:col-span-3 order-3 space-y-5 lg:sticky lg:top-14">
+                  <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-2xs">
+                    <h2 className="mb-3 border-b border-neutral-200 pb-2 text-base font-extrabold text-neutral-950">
+                      {lang === 'hi' ? 'ट्रेंडिंग' : 'Trending'}
+                    </h2>
+                    {trending[0] && (
+                      <article className="pb-3.5 border-b border-neutral-100 group">
+                        <h3 className="text-sm font-bold leading-snug text-neutral-950 group-hover:text-[#c8102e]">
+                          <Link href={`/news/${trending[0].slug}`}>
+                            {trending[0].category && (
+                              <span className="text-[#c8102e]">
+                                <CatName
+                                  name={trending[0].category.name}
+                                  slug={trending[0].category.slug}
+                                />
+                                :{' '}
+                              </span>
+                            )}
+                            {trending[0].title}
+                          </Link>
+                        </h3>
+                        {trending[0].featuredImage && (
+                          <Link
+                            href={`/news/${trending[0].slug}`}
+                            className="mt-2 block overflow-hidden rounded-md bg-neutral-100 aspect-[16/10]"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={trending[0].featuredImage}
+                              alt={trending[0].featuredImageAlt || trending[0].title}
+                              loading="lazy"
+                              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          </Link>
+                        )}
+                      </article>
+                    )}
+
+                    <div className="divide-y divide-neutral-100">
+                      {trending.slice(1, 6).map((tr) => (
+                        <article key={`tr-side-${tr._id}`} className="py-3 last:pb-0 flex items-start justify-between gap-2.5 group">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-[13px] font-semibold leading-snug text-neutral-900 group-hover:text-[#c8102e] line-clamp-3">
+                              <Link href={`/news/${tr.slug}`}>
+                                {tr.category && (
+                                  <span className="text-[#c8102e]">
+                                    <CatName name={tr.category.name} slug={tr.category.slug} />:{' '}
+                                  </span>
+                                )}
+                                {tr.title}
+                              </Link>
+                            </h3>
+                          </div>
+                          {tr.featuredImage && (
+                            <Link
+                              href={`/news/${tr.slug}`}
+                              className="shrink-0 w-20 h-14 overflow-hidden rounded bg-neutral-100"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={tr.featuredImage}
+                                alt={tr.featuredImageAlt || tr.title}
+                                loading="lazy"
+                                className="h-full w-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                            </Link>
+                          )}
+                        </article>
+                      ))}
                     </div>
                   </div>
 
-                  {videosRaw.length > 0 && (
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <h2 className="flex items-center gap-1 text-base font-extrabold text-neutral-950">
-                          <Link href="/video-gallery" className="hover:text-[#c8102e] inline-flex items-center">
-                            <T k="featuredVideos" /> <ChevronRight className="h-4 w-4" />
-                          </Link>
-                        </h2>
-                      </div>
-                      <div className="space-y-4">
-                        {videosRaw.slice(0, 2).map((vid) => (
-                          <Link
-                            key={String(vid._id)}
-                            href="/video-gallery"
-                            className="group block"
-                          >
-                            <div className="relative aspect-video overflow-hidden rounded-lg bg-neutral-900">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={vid.thumbnailUrl}
-                                alt={vid.title}
-                                loading="lazy"
-                                className="h-full w-full object-cover opacity-90 group-hover:scale-105 transition-transform"
-                              />
-                              <div className="absolute inset-0 flex items-center justify-center">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#c8102e] shadow">
-                                  <PlayCircle className="h-6 w-6" />
-                                </div>
-                              </div>
-                            </div>
-                            <h3 className="mt-2 text-xs font-bold leading-snug text-neutral-900 group-hover:text-[#c8102e] line-clamp-2">
-                              {vid.title}
-                            </h3>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <div className="text-center space-y-3">
+                    <AdSlot placement="right_sidebar" />
+                    <AdSlot placement="sidebar" />
+                  </div>
 
                   {(settings?.homepagePoll?.enabled ?? true) && (
                     <HomepagePoll
@@ -501,226 +774,11 @@ export default async function HomePage() {
           )
         )}
 
-        {/* 2. TRENDING NEWS PILL STRIP (Screenshot 2 & 3) */}
-        {allTags.length > 0 && (
-          <section className="mt-8 flex items-center gap-3 overflow-x-auto no-scrollbar py-2">
-            <span className="shrink-0 text-xs font-bold text-neutral-900">
-              <T k="trendingNews" />
-            </span>
-            {allTags.map((tag) => (
-              <Link
-                key={tag}
-                href={`/search?q=${encodeURIComponent(tag)}`}
-                className="shrink-0 rounded border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] capitalize"
-              >
-                {tag}
-              </Link>
-            ))}
-          </section>
-        )}
+        {/* Full Page Width Ad Strip (1, 2, or 3 Ads side-by-side) */}
+        <AdSlot placement="full_width" maxItems={3} className="mt-6" />
 
-        <BroadsheetDivider />
-
-        {/* 3. 3-COLUMN CATEGORY SHOWCASE (Screenshot 4) */}
-        {categoryGridSections.length > 0 && (
-          <section className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            {categoryGridSections.slice(0, 3).map((sec) => {
-              const items = categoryArticlesMap.get(sec.id) || [];
-              const topItem = items[0];
-              const subItems = items.slice(1, 3);
-              return (
-                <div key={sec.id} className="space-y-4">
-                  <h2 className="text-lg font-extrabold text-neutral-950">
-                    <Link
-                      href={`/category/${sec.categorySlug}`}
-                      className="inline-flex items-center hover:text-[#c8102e]"
-                    >
-                      <CatName name={sec.title} slug={sec.categorySlug} /> <ChevronRight className="h-4 w-4" />
-                    </Link>
-                  </h2>
-                  {topItem && (
-                    <article className="group flex gap-3 items-start pb-3 border-b border-neutral-200">
-                      {topItem.featuredImage && (
-                        <Link
-                          href={`/news/${topItem.slug}`}
-                          className="h-20 w-28 shrink-0 overflow-hidden rounded bg-neutral-100"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={topItem.featuredImage}
-                            alt={topItem.featuredImageAlt || topItem.title}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                        </Link>
-                      )}
-                      <h3 className="text-sm font-bold leading-snug text-neutral-900 group-hover:text-[#c8102e] line-clamp-3">
-                        <Link href={`/news/${topItem.slug}`}>{topItem.title}</Link>
-                      </h3>
-                    </article>
-                  )}
-                  {subItems.length > 0 && (
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      {subItems.map((sub) => (
-                        <Link
-                          key={sub._id}
-                          href={`/news/${sub.slug}`}
-                          className="font-medium leading-snug text-neutral-700 hover:text-[#c8102e] line-clamp-3"
-                        >
-                          {sub.title}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </section>
-        )}
-
-        <BroadsheetDivider />
-
-        {/* 4. SPLIT FEATURE & EDITORIAL SHOWCASE (Screenshot 4 bottom) */}
-        {(editors.length > 0 || latest.length > 4) && (
-          <section>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-extrabold text-neutral-950">
-                <Link href="/latest" className="inline-flex items-center hover:text-[#c8102e]">
-                  <T k="editorialTop" /> <ChevronRight className="h-5 w-5" />
-                </Link>
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-4">
-                {(editors[0] || latest[0]) && (
-                  <ArticleCard article={editors[0] || latest[0]} variant="hero" />
-                )}
-              </div>
-              <div className="lg:col-span-5 divide-y divide-neutral-200 border-x border-neutral-100 px-2">
-                {(editors.length >= 4 ? editors : latest.slice(0, 6)).map((art) => (
-                  <div key={art._id} className="py-2.5">
-                    <Link
-                      href={`/news/${art.slug}`}
-                      className="text-sm font-medium text-neutral-900 hover:text-[#c8102e] line-clamp-2"
-                    >
-                      {art.title}
-                    </Link>
-                  </div>
-                ))}
-              </div>
-              <div className="lg:col-span-3 space-y-4">
-                <AdSlot placement="homepage_banner" />
-                {photosRaw.length > 0 && (
-                  <div>
-                    <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-neutral-950 mb-2">
-                      <Camera className="h-4 w-4 text-[#c8102e]" />
-                      <Link href="/photo-gallery" className="hover:text-[#c8102e]">
-                        <T k="photoGallery" /> &gt;
-                      </Link>
-                    </h3>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {photosRaw.slice(0, 2).map((p) => (
-                        <Link key={String(p._id)} href="/photo-gallery" className="group block">
-                          <div className="aspect-[16/10] overflow-hidden rounded bg-neutral-100">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={p.thumbnailUrl}
-                              alt={p.title}
-                              loading="lazy"
-                              className="h-full w-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          </div>
-                          <p className="mt-1 text-[11px] font-semibold text-neutral-800 line-clamp-2">
-                            {p.title}
-                          </p>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 5. BREAKING NEWS STRIP */}
-        {breaking.length > 1 && (
-          <>
-            <BroadsheetDivider />
-            <section>
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-xl font-extrabold text-[#c8102e]">
-                  <Flame className="h-5 w-5" />
-                  <T k="breakingDeveloping" />
-                </h2>
-                <Link
-                  href="/breaking"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#c8102e] hover:underline"
-                >
-                  <T k="viewAll" /> <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {breaking.slice(0, 4).map((art) => (
-                  <ArticleCard key={art._id} article={art} variant="grid" />
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-
-        {/* 6. 6-CARD VISUAL STORY STRIP (Screenshot 6) */}
-        {latest.length > 0 && (
-          <>
-            <BroadsheetDivider />
-            <section>
-              <h2 className="mb-4 text-lg font-extrabold text-neutral-950">
-                <Link href="/latest" className="inline-flex items-center hover:text-[#c8102e]">
-                  <T k="latestHighlights" /> <ChevronRight className="h-4 w-4" />
-                </Link>
-              </h2>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-                {latest.slice(0, 6).map((art) => (
-                  <Link key={art._id} href={`/news/${art.slug}`} className="group block">
-                    <div className="aspect-[16/10] overflow-hidden rounded bg-neutral-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={
-                          art.featuredImage ||
-                          'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80'
-                        }
-                        alt={art.featuredImageAlt || art.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                    </div>
-                    <h3 className="mt-2 text-xs font-semibold leading-snug text-neutral-900 group-hover:text-[#c8102e] line-clamp-3">
-                      {art.title}
-                    </h3>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-
-        {/* 7. IN FOCUS TAG BAR (Screenshot 5 & 6) */}
-        {allTags.length > 0 && (
-          <section className="mt-8 flex items-center gap-2.5 overflow-x-auto no-scrollbar border-t border-neutral-200 pt-5">
-            <span className="shrink-0 rounded bg-neutral-200 px-2.5 py-1 text-xs font-bold text-neutral-800">
-              <T k="inFocus" />
-            </span>
-            {allTags.map((tag) => (
-              <Link
-                key={`focus-${tag}`}
-                href={`/search?q=${encodeURIComponent(tag)}`}
-                className="shrink-0 rounded border border-neutral-200 bg-white px-3 py-1 text-xs text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] capitalize"
-              >
-                {tag}
-              </Link>
-            ))}
-          </section>
-        )}
+        {/* Footer Banner Ad Slot */}
+        <AdSlot placement="footer_banner" className="mt-6" />
       </div>
     </>
   );

@@ -8,6 +8,7 @@ import { getOrCreateSettings } from '@/lib/settings';
 import { SiteHeader } from '@/components/public/SiteHeader';
 import { BreakingTicker } from '@/components/public/BreakingTicker';
 import { SiteFooter } from '@/components/public/SiteFooter';
+import { PopupAdModal } from '@/components/public/PopupAdModal';
 import {
   FloatingVideoSuggestion,
   type FloatingVideoProp,
@@ -77,7 +78,10 @@ export default async function PublicLayout({ children }: { children: React.React
     siteName: settings?.siteName || 'Amar Vardan Magazine',
     tagline:
       settings?.tagline || 'Independent Journalism, National Perspectives & Editorial Depth',
-    logoUrl: settings?.logoUrl || '/images/amar-vardan-logo.jpg',
+    logoUrl:
+      !settings?.logoUrl || settings.logoUrl === '/images/amar-vardan-logo.jpg'
+        ? '/images/amar-vardan-logo.png'
+        : settings.logoUrl,
     contactEmail: settings?.contact?.email || 'amarvardanmagazine@gmail.com',
     contactPhone: settings?.contact?.phone || '0522-3158258',
     showSearch: settings?.headerSettings?.showSearch ?? true,
@@ -115,6 +119,7 @@ export default async function PublicLayout({ children }: { children: React.React
       )}
       <main className="flex-1">{children}</main>
       <FloatingVideoSuggestion video={floatingVideo} />
+      <PopupAdModal />
       <SiteFooter categories={categories} settings={footerProps} />
     </div>
   );

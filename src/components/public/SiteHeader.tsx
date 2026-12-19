@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store/store';
 import { setLang } from '@/store/uiSlice';
 import { translateCategory } from '@/lib/i18n';
+import { AdSlot } from './AdSlot';
 import {
   Search,
   Menu,
@@ -22,6 +23,12 @@ import {
   CloudSun,
   ChevronDown,
   LocateFixed,
+  ArrowLeft,
+  User,
+  Newspaper,
+  PlaySquare,
+  Crown,
+  Camera,
 } from 'lucide-react';
 
 export interface NavCategory {
@@ -264,231 +271,198 @@ export function SiteHeader({
   return (
     <>
       <header className="bg-white">
-        {/* 1. Top Utility Bar (Edition, Date/Time, Location | Read ePaper, Subscribe, Sign In, Social Icons) */}
-        <div className="border-b border-neutral-200 bg-white text-[11px] text-neutral-600">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 gap-2">
-            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap">
-              <span className="font-semibold text-neutral-800">
-                Edition <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 font-bold">IN</span>
-              </span>
-              <span className="text-neutral-300">|</span>
-              <div className="inline-flex items-center rounded border border-neutral-300 bg-neutral-50 p-0.5 text-[10px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => toggleLang('hi')}
-                  className={`rounded px-1.5 py-0.5 ${
-                    lang === 'hi' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
-                  }`}
-                >
-                  हिन्दी
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleLang('en')}
-                  className={`rounded px-1.5 py-0.5 ${
-                    lang === 'en' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
-                  }`}
-                >
-                  EN
-                </button>
-              </div>
-              <span className="hidden sm:inline text-neutral-300">|</span>
-              <span className="hidden md:inline">
-                {nowFormatted} | Updated {timeFormatted} IST
-              </span>
-              <span className="hidden lg:inline text-neutral-300">|</span>
-              <button
-                type="button"
-                onClick={() => setLocationOpen((v) => !v)}
-                className="inline-flex items-center gap-1 font-semibold text-neutral-800 hover:text-[#c8102e]"
-                title={lang === 'hi' ? 'अपना शहर बदलें' : 'Change location'}
-              >
-                <MapPin className="h-3 w-3 text-[#c8102e]" />
-                <span>{cityName}</span>
-                {tempC && (
-                  <span className="inline-flex items-center gap-0.5 text-neutral-600 font-medium">
-                    <CloudSun className="h-3 w-3 text-amber-500 ml-0.5" />
-                    {tempC}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2.5 shrink-0">
-              <Link
-                href="/epaper"
-                className="hidden sm:inline-block rounded border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-800 hover:border-[#c8102e] hover:text-[#c8102e]"
-              >
-                {lang === 'hi' ? 'ई-पेपर पढ़ें' : 'Read ePaper'}
-              </Link>
-              {settings.showNewsletterBtn && (
-                <Link
-                  href="/#newsletter"
-                  className="rounded bg-[#c8102e] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#9e0c24] transition-colors"
-                >
-                  {lang === 'hi' ? 'सदस्यता' : 'Subscribe'}
-                </Link>
-              )}
-              <Link
-                href={loggedInUser ? '/dashboard' : '/login'}
-                className="rounded border border-neutral-900 bg-neutral-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#c8102e] hover:border-[#c8102e]"
-              >
-                {lang === 'hi' ? 'हमारे साथ जुड़ें' : 'Join With Us'}
-              </Link>
-
-              <div className="hidden md:flex items-center gap-1.5 pl-1">
-                <a
-                  href={settings.socialLinks?.facebook || 'https://facebook.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Facebook"
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:border-[#c8102e] hover:text-[#c8102e]"
-                >
-                  <Facebook className="h-3 w-3" />
-                </a>
-                <Link
-                  href="/rss.xml"
-                  aria-label="RSS Feed"
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:border-[#c8102e] hover:text-[#c8102e]"
-                >
-                  <Rss className="h-3 w-3" />
-                </Link>
-                <a
-                  href={settings.socialLinks?.youtube || 'https://youtube.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="YouTube"
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:border-[#c8102e] hover:text-[#c8102e]"
-                >
-                  <Youtube className="h-3 w-3" />
-                </a>
-                <a
-                  href={settings.socialLinks?.instagram || 'https://instagram.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:border-[#c8102e] hover:text-[#c8102e]"
-                >
-                  <Instagram className="h-3 w-3" />
-                </a>
-                <a
-                  href={settings.socialLinks?.linkedin || 'https://linkedin.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:border-[#c8102e] hover:text-[#c8102e]"
-                >
-                  <Linkedin className="h-3 w-3" />
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. Centered Broadsheet Masthead (compact vertical padding) */}
-        <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-1">
-          <Link href="/" className="text-center group">
+        {/* 1. Spacious White Masthead: Logo Left, Admin Header Ad/Ticker Space Center, Small Social Icons Top-Right */}
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:py-5">
+          <Link href="/" className="flex items-center shrink-0 group">
             {settings.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={settings.logoUrl}
                 alt={settings.siteName}
-                className="mx-auto h-10 sm:h-11 md:h-12 w-auto object-contain"
+                className="h-11 sm:h-13 md:h-14 w-auto object-contain"
               />
             ) : (
-              <span className="block font-serif text-3xl sm:text-4xl font-black uppercase tracking-tight text-neutral-950 leading-none py-1">
+              <span className="font-serif text-2xl sm:text-3xl font-black uppercase tracking-tight text-neutral-950 leading-none">
                 {settings.siteName}
               </span>
             )}
           </Link>
+
+          {/* Admin-Managed Header Ad & Small Ticker Space */}
+          <div className="hidden md:flex flex-1 items-center justify-center gap-3 px-4 min-w-0">
+            {settings.customAnnouncement && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-[#c8102e] truncate max-w-xs">
+                {settings.customAnnouncement}
+              </span>
+            )}
+            <div className="max-w-lg w-full flex justify-center">
+              <AdSlot placement="header" compact />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <a
+              href={settings.socialLinks?.youtube || 'https://youtube.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="YouTube"
+              title="YouTube"
+              className="flex h-7 w-7 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] transition-colors"
+            >
+              <Youtube className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={settings.socialLinks?.facebook || 'https://facebook.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook"
+              title="Facebook"
+              className="flex h-7 w-7 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] transition-colors"
+            >
+              <Facebook className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={settings.socialLinks?.x || 'https://x.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="X"
+              title="X"
+              className="flex h-7 w-7 items-center justify-center rounded border border-neutral-300 bg-white text-xs font-black text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] transition-colors"
+            >
+              𝕏
+            </a>
+            <a
+              href={settings.socialLinks?.instagram || 'https://instagram.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              title="Instagram"
+              className="flex h-7 w-7 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] transition-colors"
+            >
+              <Instagram className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={settings.socialLinks?.linkedin || 'https://linkedin.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+              title="LinkedIn"
+              className="hidden sm:flex h-7 w-7 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] transition-colors"
+            >
+              <Linkedin className="h-3.5 w-3.5" />
+            </a>
+            <Link
+              href="/rss.xml"
+              aria-label="RSS Feed"
+              title="RSS Feed"
+              className="hidden sm:flex h-7 w-7 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] transition-colors"
+            >
+              <Rss className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* 3. Sticky Clean White Category Navigation Bar (pinned for entire page scroll) */}
+      {/* 2. Dark Charcoal Sticky Navigation Bar (Amar Ujala-style) */}
       <nav
         aria-label="Primary Categories"
-        className="sticky top-0 z-40 border-y border-neutral-200 bg-white shadow-2xs"
+        className="sticky top-0 z-40 bg-[#1f2328] text-white shadow-sm"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 gap-2 sm:gap-3">
-          <div className="flex min-w-0 flex-1 items-center overflow-x-auto no-scrollbar gap-4 sm:gap-5 text-[13px] font-semibold text-neutral-800">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 gap-2">
+          <div className="flex min-w-0 flex-1 items-center overflow-x-auto no-scrollbar gap-3.5 sm:gap-4 text-[13px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="shrink-0 py-2.5 pr-1 text-neutral-200 hover:text-white"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
             <Link
               href="/"
-              title="Home"
-              className="shrink-0 font-black text-neutral-950 hover:text-[#c8102e] px-1 py-0.5 rounded"
+              className="shrink-0 bg-[#c8102e] px-3.5 py-2.5 text-[13px] font-bold text-white hover:bg-[#a90d26] transition-colors"
             >
-              AV<span className="text-[#c8102e]">+</span>
+              {lang === 'hi' ? 'होम' : 'Home'}
             </Link>
-            <Link href="/video-gallery" className="shrink-0 hover:text-[#c8102e]">
-              {lang === 'hi' ? 'वीडियो' : 'Videos'}
+
+            <Link
+              href="/"
+              title="अमर वरदान"
+              className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded bg-[#c8102e] text-base font-black text-white shadow-2xs hover:bg-[#a90d26] transition-colors"
+            >
+              अ
             </Link>
-            <Link href="/latest" className="shrink-0 hover:text-[#c8102e]">
-              {lang === 'hi' ? 'ताज़ा खबरें' : 'Latest'}
-            </Link>
-            {categories.map((cat) => (
+
+            {categories.slice(0, 4).map((cat) => (
               <Link
                 key={cat._id}
                 href={`/category/${cat.slug}`}
-                className="shrink-0 hover:text-[#c8102e] transition-colors"
+                className="shrink-0 py-2.5 text-neutral-200 hover:text-white transition-colors"
               >
                 {translateCategory(cat.name, cat.slug, lang)}
               </Link>
             ))}
-            <Link href="/photo-gallery" className="shrink-0 hover:text-[#c8102e]">
-              {lang === 'hi' ? 'फोटो' : 'Photos'}
+            <Link
+              href="/breaking"
+              className="shrink-0 inline-flex items-center gap-1 py-2.5 text-white font-bold hover:text-amber-300"
+            >
+              <Tv className="h-3.5 w-3.5 text-[#ff4d67]" />
+              <span>{lang === 'hi' ? 'लाइव' : 'LIVE'}</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="shrink-0 py-2.5 text-neutral-200 hover:text-white font-semibold"
+            >
+              {lang === 'hi' ? 'More •••' : 'More •••'}
+            </button>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center shrink-0 border-l border-white/15 pl-2 sm:pl-3 gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setLocationOpen((v) => !v)}
-              className="hidden md:inline-flex items-center gap-1 rounded border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-xs font-bold text-neutral-800 hover:border-[#c8102e] hover:text-[#c8102e]"
+              className="inline-flex items-center gap-1.5 py-2.5 px-1.5 text-xs font-semibold text-neutral-200 hover:text-white"
+              title={lang === 'hi' ? 'मेरा शहर चुनें' : 'Select My City'}
             >
-              <MapPin className="h-3 w-3 text-[#c8102e]" />
-              <span>{lang === 'hi' ? 'राज्य / शहर' : 'State / City'}</span>
-              <ChevronDown className="h-3 w-3" />
+              <MapPin className="h-3.5 w-3.5 text-[#ff4d67] shrink-0" />
+              <span className="max-w-[90px] truncate">
+                {cityName || (lang === 'hi' ? 'मेरा शहर' : 'My City')}
+              </span>
+              {tempC && (
+                <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] text-amber-300 font-bold">
+                  <CloudSun className="h-3 w-3" />
+                  {tempC}
+                </span>
+              )}
+              <ChevronDown className="h-3 w-3 text-neutral-400" />
             </button>
-            <Link
-              href="/breaking"
-              className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-2.5 py-1 text-xs font-bold text-neutral-900 hover:border-[#c8102e] hover:text-[#c8102e]"
-            >
-              <Tv className="h-3.5 w-3.5 text-[#c8102e]" />
-              <span>{lang === 'hi' ? 'लाइव' : 'Live'}</span>
-            </Link>
+
             {settings.showSearch && (
               <button
                 type="button"
                 onClick={() => setSearchOpen((v) => !v)}
-                className="p-1.5 text-neutral-700 hover:text-[#c8102e]"
+                className="border-l border-white/15 pl-2.5 py-2.5 text-neutral-200 hover:text-white"
                 aria-label="Search"
               >
                 <Search className="h-4 w-4" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="p-1.5 text-neutral-700 hover:text-[#c8102e]"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
           </div>
         </div>
       </nav>
 
-      {/* 4. "In The News" Sub-bar */}
+      {/* 3. "#" Trending Hashtag Sub-bar (Amar Ujala-style) */}
       {inTheNews.length > 0 && (
         <div className="border-b border-neutral-200 bg-white">
           <div className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto no-scrollbar px-4 py-2 text-xs">
-            <span className="shrink-0 font-bold text-[#c8102e]">
-              {lang === 'hi' ? 'सुर्खियों में' : 'In The News'}
-            </span>
+            <span className="shrink-0 font-black text-neutral-900 text-sm">#</span>
             {inTheNews.map((item) => (
               <Link
                 key={item._id}
                 href={`/news/${item.slug}`}
-                className="shrink-0 text-neutral-700 hover:text-[#c8102e] max-w-[220px] truncate"
+                className="shrink-0 font-medium text-neutral-700 hover:text-[#c8102e] max-w-[220px] truncate"
               >
                 {item.title}
               </Link>
@@ -617,7 +591,7 @@ export function SiteHeader({
         </div>
       )}
 
-      {/* Slide-out Navigation Drawer */}
+      {/* Left Slide-out Navigation Drawer (Amar Ujala-style) */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50">
           <div
@@ -625,55 +599,175 @@ export function SiteHeader({
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="fixed inset-y-0 right-0 z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-4">
-              <span className="font-serif text-lg font-black text-[#c8102e]">
-                {settings.siteName}
-              </span>
+          <div className="fixed inset-y-0 left-0 z-10 flex w-80 max-w-[85vw] flex-col bg-white shadow-2xl">
+            {/* Top Back Arrow & Login / Signup Row */}
+            <div className="border-b border-neutral-200 px-4 pt-3 pb-4">
+              <div className="flex items-center justify-between mb-3">
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close menu"
+                  className="p-1 -ml-1 text-neutral-800 hover:text-[#c8102e]"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+                <div className="inline-flex items-center rounded border border-neutral-300 bg-neutral-50 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => toggleLang('hi')}
+                    className={`rounded px-2 py-0.5 ${
+                      lang === 'hi' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
+                    }`}
+                  >
+                    हिन्दी
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleLang('en')}
+                    className={`rounded px-2 py-0.5 ${
+                      lang === 'en' ? 'bg-[#c8102e] text-white' : 'text-neutral-700'
+                    }`}
+                  >
+                    EN
+                  </button>
+                </div>
+              </div>
+
+              <Link
+                href={loggedInUser ? '/dashboard' : '/login'}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-3 group"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-200 text-neutral-500">
+                  <User className="h-6 w-6" />
+                </span>
+                <div>
+                  <span className="block text-sm font-bold text-neutral-900 group-hover:text-[#c8102e]">
+                    {loggedInUser
+                      ? loggedInUser.name
+                      : lang === 'hi'
+                      ? 'Login or Signup'
+                      : 'Login or Signup'}
+                  </span>
+                  <span className="block text-[11px] text-neutral-500">
+                    {loggedInUser
+                      ? lang === 'hi'
+                        ? 'डैशबोर्ड खोलें'
+                        : 'Open Dashboard'
+                      : lang === 'hi'
+                      ? 'हमारे साथ जुड़ें / लॉगिन करें'
+                      : 'Join With Us / Sign In'}
+                  </span>
+                </div>
+              </Link>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-neutral-100 px-4 text-sm">
+              {/* Feature Links with Right Icons */}
+              <Link
+                href="/latest"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between py-3.5 font-medium text-neutral-800 hover:text-[#c8102e]"
+              >
+                <span>{lang === 'hi' ? 'अमर वरदान विशेष' : 'Amar Vardan Special'}</span>
+                <Crown className="h-4 w-4 text-amber-500" />
+              </Link>
+
+              <Link
+                href="/epaper"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between py-3.5 font-medium text-neutral-800 hover:text-[#c8102e]"
+              >
+                <span>{lang === 'hi' ? 'ई-पेपर' : 'e-Paper'}</span>
+                <Newspaper className="h-4 w-4 text-neutral-500" />
+              </Link>
+
               <button
                 type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close menu"
-                className="p-1 text-neutral-600"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setLocationOpen(true);
+                }}
+                className="flex w-full items-center justify-between py-3.5 font-medium text-neutral-800 hover:text-[#c8102e]"
               >
-                <X className="h-5 w-5" />
+                <span>{lang === 'hi' ? 'अपना शहर चुनें' : 'Select Your City'}</span>
+                <MapPin className="h-4 w-4 text-neutral-500" />
               </button>
-            </div>
-            <div className="flex-1 overflow-y-auto divide-y divide-neutral-100 px-4 py-2 text-sm font-semibold">
-              <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">
-                Home <ChevronRight className="h-4 w-4 text-neutral-400" />
+
+              <Link
+                href="/latest"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between py-3.5 font-medium text-neutral-800 hover:text-[#c8102e]"
+              >
+                <span>{lang === 'hi' ? 'ताज़ा खबरें' : 'News Brief'}</span>
+                <Newspaper className="h-4 w-4 text-neutral-500" />
               </Link>
-              <Link href="/latest" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">
-                Latest News <ChevronRight className="h-4 w-4 text-neutral-400" />
+
+              <Link
+                href="/video-gallery"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between py-3.5 font-medium text-neutral-800 hover:text-[#c8102e]"
+              >
+                <span>{lang === 'hi' ? 'शॉर्ट वीडियोज' : 'Short Videos'}</span>
+                <PlaySquare className="h-4 w-4 text-neutral-500" />
               </Link>
-              <Link href="/breaking" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3 text-[#c8102e]">
-                Breaking News <ChevronRight className="h-4 w-4" />
+
+              <Link
+                href="/photo-gallery"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between py-3.5 font-medium text-neutral-800 hover:text-[#c8102e]"
+              >
+                <span>{lang === 'hi' ? 'फोटो गैलरी' : 'Photo Gallery'}</span>
+                <Camera className="h-4 w-4 text-neutral-500" />
               </Link>
+
+              <Link
+                href="/breaking"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between py-3.5 font-bold text-[#c8102e]"
+              >
+                <span>{lang === 'hi' ? 'ब्रेकिंग व लाइव टीवी' : 'Breaking & Live TV'}</span>
+                <Tv className="h-4 w-4 text-[#c8102e]" />
+              </Link>
+
+              {/* Category List with Pill Buttons */}
               {categories.map((cat) => (
                 <Link
                   key={cat._id}
                   href={`/category/${cat.slug}`}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between py-3"
+                  className="flex items-center justify-between py-3 font-medium text-neutral-800 hover:text-[#c8102e]"
                 >
-                  {translateCategory(cat.name, cat.slug, lang)} <ChevronRight className="h-4 w-4 text-neutral-400" />
+                  <span>{translateCategory(cat.name, cat.slug, lang)}</span>
+                  <span className="rounded-full border border-neutral-300 px-3 py-0.5 text-[11px] font-medium text-neutral-600">
+                    {lang === 'hi' ? 'देखें' : 'View'}
+                  </span>
                 </Link>
               ))}
-              <Link href="/photo-gallery" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">
-                Photo Gallery <ChevronRight className="h-4 w-4 text-neutral-400" />
-              </Link>
-              <Link href="/video-gallery" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">
-                Video Gallery <ChevronRight className="h-4 w-4 text-neutral-400" />
-              </Link>
-              <Link href="/about" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">
-                About Us <ChevronRight className="h-4 w-4 text-neutral-400" />
-              </Link>
-              <Link href="/contact" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">
-                Contact Us <ChevronRight className="h-4 w-4 text-neutral-400" />
-              </Link>
-              <Link href="/advertise" onClick={() => setMobileOpen(false)} className="flex items-center justify-between py-3">
-                Advertise With Us <ChevronRight className="h-4 w-4 text-neutral-400" />
-              </Link>
+
+              {/* Portal Info Links */}
+              <div className="py-3 space-y-2 text-xs font-semibold text-neutral-600">
+                {settings.showNewsletterBtn && (
+                  <Link
+                    href="/#newsletter"
+                    onClick={() => setMobileOpen(false)}
+                    className="block w-full rounded bg-[#c8102e] py-2 text-center font-bold text-white hover:bg-[#9e0c24]"
+                  >
+                    {lang === 'hi' ? 'सदस्यता लें' : 'Subscribe'}
+                  </Link>
+                )}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 pt-2">
+                  <Link href="/about" onClick={() => setMobileOpen(false)} className="hover:text-[#c8102e]">
+                    {lang === 'hi' ? 'हमारे बारे में' : 'About Us'}
+                  </Link>
+                  <Link href="/contact" onClick={() => setMobileOpen(false)} className="hover:text-[#c8102e]">
+                    {lang === 'hi' ? 'संपर्क करें' : 'Contact Us'}
+                  </Link>
+                  <Link href="/advertise" onClick={() => setMobileOpen(false)} className="hover:text-[#c8102e]">
+                    {lang === 'hi' ? 'विज्ञापन दें' : 'Advertise'}
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>

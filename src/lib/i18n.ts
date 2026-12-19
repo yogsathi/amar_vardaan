@@ -38,6 +38,10 @@ export const UI_TEXT = {
     viewAll: 'View All',
     latestHighlights: 'Latest Highlights',
     inFocus: 'In Focus',
+    todayHighlights: 'Top Highlights Today',
+    bigNews: 'Top Stories',
+    home: 'Home',
+    myCity: 'My City',
     // Footer
     newsletterHeading: 'Subscribe to Amar Vardan Daily Briefing',
     newsletterDesc: 'Get curated top headlines, investigative reports, and weekend magazine reads.',
@@ -78,6 +82,10 @@ export const UI_TEXT = {
     viewAll: 'सभी देखें',
     latestHighlights: 'ताज़ा झलकियाँ',
     inFocus: 'चर्चा में',
+    todayHighlights: 'आज के अहम घटनाक्रम',
+    bigNews: 'बड़ी खबरें',
+    home: 'होम',
+    myCity: 'मेरा शहर',
     // Footer
     newsletterHeading: 'अमर वरदान दैनिक न्यूज़लेटर की सदस्यता लें',
     newsletterDesc: 'प्रमुख सुर्खियाँ, विशेष रिपोर्ट और सप्ताहांत पत्रिका सीधे अपने ईमेल पर प्राप्त करें।',

@@ -54,7 +54,17 @@ const NAV_ITEMS: {
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [user, setUser] = useState<CurrentUser | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = sessionStorage.getItem('av_admin_user');
+        if (cached) return JSON.parse(cached) as CurrentUser;
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return null;
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -63,7 +73,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       .then((d) => {
         if (d.success) {
           setUser(d.data.user);
+          try {
+            sessionStorage.setItem('av_admin_user', JSON.stringify(d.data.user));
+          } catch {
+            // ignore
+          }
         } else {
+          try {
+            sessionStorage.removeItem('av_admin_user');
+          } catch {
+            // ignore
+          }
           router.push('/admin/login');
         }
       })
@@ -71,6 +91,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const handleLogout = async () => {
+    try {
+      sessionStorage.removeItem('av_admin_user');
+    } catch {
+      // ignore
+    }
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/admin/login');
     router.refresh();
@@ -78,7 +103,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const visibleNav = user
     ? NAV_ITEMS.filter((item) => hasPermission(user.role, item.permission))
-    : [];
+    : NAV_ITEMS;
 
   return (
     <div className="flex min-h-screen bg-neutral-100">

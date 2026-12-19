@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import type { AdPlacement } from '@/models/Advertisement';
 
 interface AdItem {
   _id: string;
@@ -9,16 +10,22 @@ interface AdItem {
   targetUrl?: string;
   altText?: string;
   htmlCode?: string;
+  heightPx?: number;
+  widthPercent?: number;
 }
 
 export function AdSlot({
   placement,
   className = '',
+  compact = false,
+  maxItems = 1,
 }: {
-  placement: 'header' | 'sidebar' | 'in_article' | 'homepage_banner';
+  placement: AdPlacement;
   className?: string;
+  compact?: boolean;
+  maxItems?: number;
 }) {
-  const [ad, setAd] = useState<AdItem | null>(null);
+  const [ads, setAds] = useState<AdItem[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -26,57 +33,125 @@ export function AdSlot({
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;
-        const list = data?.data?.ads || [];
+        const list: AdItem[] = (data?.data?.ads || []).slice(0, maxItems);
         if (list.length > 0) {
-          const chosen = list[0];
-          setAd(chosen);
-          fetch(`/api/ads/${chosen._id}/track`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ event: 'impression' }),
-          }).catch(() => {});
+          setAds(list);
+          list.forEach((item) => {
+            fetch(`/api/ads/${item._id}/track`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ event: 'impression' }),
+            }).catch(() => {});
+          });
         }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [placement]);
+  }, [placement, maxItems]);
 
-  if (!ad) return null;
+  if (ads.length === 0) return null;
 
-  const handleClick = () => {
-    fetch(`/api/ads/${ad._id}/track`, {
+  const trackClick = (id: string) => {
+    fetch(`/api/ads/${id}/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event: 'click' }),
     }).catch(() => {});
   };
 
+  if (ads.length > 1) {
+    return (
+      <div
+        className={`grid grid-cols-1 gap-3 ${
+          ads.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'
+        } ${className}`}
+      >
+        {ads.map((ad) => (
+          <div
+            key={ad._id}
+            className="rounded border border-neutral-200 bg-neutral-50 p-2 text-center"
+          >
+            <span className="mb-1 block text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
+              विज्ञापन
+            </span>
+            {ad.imageUrl ? (
+              <a
+                href={ad.targetUrl || '#'}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                onClick={() => trackClick(ad._id)}
+                className="block overflow-hidden rounded"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={ad.imageUrl}
+                  alt={ad.altText || ad.title}
+                  loading="lazy"
+                  style={{
+                    height: ad.heightPx && ad.heightPx > 0 ? `${ad.heightPx}px` : undefined,
+                    width: ad.widthPercent ? `${ad.widthPercent}%` : '100%',
+                  }}
+                  className="mx-auto max-h-48 object-contain"
+                />
+              </a>
+            ) : ad.htmlCode ? (
+              <div
+                onClick={() => trackClick(ad._id)}
+                className="text-sm text-neutral-700"
+                dangerouslySetInnerHTML={{ __html: ad.htmlCode }}
+              />
+            ) : null}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const ad = ads[0];
+
   return (
-    <div className={`rounded border border-neutral-200 bg-neutral-50 p-2 text-center ${className}`}>
-      <span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-neutral-400">
-        Advertisement
-      </span>
+    <div
+      className={`${
+        compact
+          ? 'flex items-center justify-center'
+          : 'rounded border border-neutral-200 bg-neutral-50 p-2 text-center'
+      } ${className}`}
+    >
+      {!compact && (
+        <span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-neutral-400">
+          Advertisement
+        </span>
+      )}
       {ad.imageUrl ? (
         <a
           href={ad.targetUrl || '#'}
           target="_blank"
           rel="noopener noreferrer sponsored"
-          onClick={handleClick}
+          onClick={() => trackClick(ad._id)}
           className="block overflow-hidden rounded"
+          style={{
+            width: ad.widthPercent ? `${ad.widthPercent}%` : '100%',
+            margin: '0 auto',
+          }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={ad.imageUrl}
             alt={ad.altText || ad.title}
             loading="lazy"
-            className="mx-auto max-h-48 w-auto object-contain"
+            style={{
+              height: ad.heightPx && ad.heightPx > 0 ? `${ad.heightPx}px` : undefined,
+            }}
+            className={`mx-auto w-full object-contain ${
+              compact ? 'max-h-14 sm:max-h-16' : ad.heightPx ? '' : 'max-h-56'
+            }`}
           />
         </a>
       ) : ad.htmlCode ? (
         <div
-          onClick={handleClick}
+          onClick={() => trackClick(ad._id)}
           className="text-sm text-neutral-700"
           dangerouslySetInnerHTML={{ __html: ad.htmlCode }}
         />
