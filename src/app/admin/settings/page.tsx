@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { Save, ArrowUp, ArrowDown } from 'lucide-react';
+import { DEFAULT_CMS_PAGES, type CmsPageEntry, type CmsPageKey } from '@/lib/cmsPages';
+import { Save, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
 
 interface HomepageSection {
   id: string;
@@ -63,6 +64,7 @@ interface SettingsState {
   seoDefaults: { defaultTitle: string; defaultDescription: string; robotsTxt: string };
   homepageSections: HomepageSection[];
   homepageBlocks?: HomepageBlocksState;
+  cmsPages?: CmsPageEntry[];
 }
 
 const DEFAULT_HOMEPAGE_BLOCKS: HomepageBlocksState = {
@@ -80,6 +82,7 @@ export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<SettingsState | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [activeCmsKey, setActiveCmsKey] = useState<CmsPageKey>('about');
 
   useEffect(() => {
     fetch('/api/settings')
@@ -121,6 +124,45 @@ export default function AdminSettingsPage() {
       </AdminShell>
     );
   }
+
+  const cmsPagesList: CmsPageEntry[] = DEFAULT_CMS_PAGES.map((def) => {
+    const existing = settings.cmsPages?.find((p) => p.key === def.key);
+    return existing
+      ? {
+          ...def,
+          ...existing,
+          hi: { ...def.hi, ...(existing.hi || {}) },
+          en: { ...def.en, ...(existing.en || {}) },
+        }
+      : def;
+  });
+
+  const activeCmsPage =
+    cmsPagesList.find((p) => p.key === activeCmsKey) || cmsPagesList[0];
+
+  const updateCmsPage = (
+    key: CmsPageKey,
+    locale: 'hi' | 'en',
+    field: 'title' | 'subtitle' | 'content',
+    value: string
+  ) => {
+    const updated = cmsPagesList.map((p) =>
+      p.key === key ? { ...p, [locale]: { ...p[locale], [field]: value } } : p
+    );
+    setSettings({ ...settings, cmsPages: updated });
+  };
+
+  const toggleCmsEnabled = (key: CmsPageKey, enabled: boolean) => {
+    const updated = cmsPagesList.map((p) => (p.key === key ? { ...p, enabled } : p));
+    setSettings({ ...settings, cmsPages: updated });
+  };
+
+  const resetCmsPage = (key: CmsPageKey) => {
+    const def = DEFAULT_CMS_PAGES.find((p) => p.key === key);
+    if (!def) return;
+    const updated = cmsPagesList.map((p) => (p.key === key ? def : p));
+    setSettings({ ...settings, cmsPages: updated });
+  };
 
   const sortedSections = [...settings.homepageSections].sort((a, b) => a.order - b.order);
   const blocks: HomepageBlocksState = {
@@ -531,7 +573,46 @@ export default function AdminSettingsPage() {
               ] as const
             ).map(({ key, label }) => {
               const blk = blocks[key];
-              return (
+              const cmsPagesList: CmsPageEntry[] = DEFAULT_CMS_PAGES.map((def) => {
+    const existing = settings.cmsPages?.find((p) => p.key === def.key);
+    return existing
+      ? {
+          ...def,
+          ...existing,
+          hi: { ...def.hi, ...(existing.hi || {}) },
+          en: { ...def.en, ...(existing.en || {}) },
+        }
+      : def;
+  });
+
+  const activeCmsPage =
+    cmsPagesList.find((p) => p.key === activeCmsKey) || cmsPagesList[0];
+
+  const updateCmsPage = (
+    key: CmsPageKey,
+    locale: 'hi' | 'en',
+    field: 'title' | 'subtitle' | 'content',
+    value: string
+  ) => {
+    const updated = cmsPagesList.map((p) =>
+      p.key === key ? { ...p, [locale]: { ...p[locale], [field]: value } } : p
+    );
+    setSettings({ ...settings, cmsPages: updated });
+  };
+
+  const toggleCmsEnabled = (key: CmsPageKey, enabled: boolean) => {
+    const updated = cmsPagesList.map((p) => (p.key === key ? { ...p, enabled } : p));
+    setSettings({ ...settings, cmsPages: updated });
+  };
+
+  const resetCmsPage = (key: CmsPageKey) => {
+    const def = DEFAULT_CMS_PAGES.find((p) => p.key === key);
+    if (!def) return;
+    const updated = cmsPagesList.map((p) => (p.key === key ? def : p));
+    setSettings({ ...settings, cmsPages: updated });
+  };
+
+  return (
                 <div key={key} className="rounded border border-neutral-200 p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#c8102e]">
@@ -683,6 +764,123 @@ export default function AdminSettingsPage() {
                 )}
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Portal Pages Manager (Hindi & English) */}
+        <div className="rounded border border-neutral-200 bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-serif text-lg font-bold">
+                Portal Info Pages (Hindi &amp; English — Edit / Manage)
+              </h2>
+              <p className="text-xs text-neutral-500">
+                Edit About Us, Editorial Policy, Privacy Policy, Terms &amp; Conditions, and Disclaimer in both Hindi and English.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => resetCmsPage(activeCmsPage.key)}
+              className="inline-flex items-center gap-1 rounded border border-neutral-300 px-2.5 py-1 text-xs font-semibold text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset Default
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {cmsPagesList.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => setActiveCmsKey(p.key)}
+                className={`rounded px-3 py-1.5 text-xs font-bold border transition-colors ${
+                  activeCmsKey === p.key
+                    ? 'bg-[#c8102e] border-[#c8102e] text-white'
+                    : 'bg-neutral-50 border-neutral-300 text-neutral-700 hover:border-[#c8102e]'
+                }`}
+              >
+                /{p.key}
+              </button>
+            ))}
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-neutral-700">
+            <input
+              type="checkbox"
+              checked={activeCmsPage.enabled}
+              onChange={(e) => toggleCmsEnabled(activeCmsPage.key, e.target.checked)}
+            />
+            Page Enabled on Public Site
+          </label>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {/* Hindi Editor */}
+            <div className="rounded border border-neutral-200 bg-neutral-50/60 p-4 space-y-3">
+              <span className="inline-block rounded bg-[#c8102e] px-2 py-0.5 text-[10px] font-bold text-white">
+                हिन्दी (Hindi Content)
+              </span>
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">Title (HI)</label>
+                <input
+                  type="text"
+                  value={activeCmsPage.hi.title}
+                  onChange={(e) => updateCmsPage(activeCmsPage.key, 'hi', 'title', e.target.value)}
+                  className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">Subtitle (HI)</label>
+                <input
+                  type="text"
+                  value={activeCmsPage.hi.subtitle}
+                  onChange={(e) => updateCmsPage(activeCmsPage.key, 'hi', 'subtitle', e.target.value)}
+                  className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">Content (HI)</label>
+                <textarea
+                  rows={6}
+                  value={activeCmsPage.hi.content}
+                  onChange={(e) => updateCmsPage(activeCmsPage.key, 'hi', 'content', e.target.value)}
+                  className="w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            {/* English Editor */}
+            <div className="rounded border border-neutral-200 bg-neutral-50/60 p-4 space-y-3">
+              <span className="inline-block rounded bg-neutral-900 px-2 py-0.5 text-[10px] font-bold text-white">
+                English Content
+              </span>
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">Title (EN)</label>
+                <input
+                  type="text"
+                  value={activeCmsPage.en.title}
+                  onChange={(e) => updateCmsPage(activeCmsPage.key, 'en', 'title', e.target.value)}
+                  className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">Subtitle (EN)</label>
+                <input
+                  type="text"
+                  value={activeCmsPage.en.subtitle}
+                  onChange={(e) => updateCmsPage(activeCmsPage.key, 'en', 'subtitle', e.target.value)}
+                  className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">Content (EN)</label>
+                <textarea
+                  rows={6}
+                  value={activeCmsPage.en.content}
+                  onChange={(e) => updateCmsPage(activeCmsPage.key, 'en', 'content', e.target.value)}
+                  className="w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </form>

@@ -74,10 +74,16 @@ function BroadsheetDivider() {
 export default async function HomePage() {
   let settings;
   let lang: 'hi' | 'en' = 'hi';
+  let followedSlugs: string[] = [];
   try {
     await connectDB();
     const cookieStore = await cookies();
     lang = cookieStore.get('av_lang')?.value === 'en' ? 'en' : 'hi';
+    const rawFollows = decodeURIComponent(cookieStore.get('av_followed_cats')?.value || '');
+    followedSlugs = rawFollows
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     const hiCount = await Article.countDocuments({ language: 'hi' });
     if (hiCount === 0) {
       await ensureSeedData().catch((e) => console.warn('[Seed Warning]', e));
@@ -133,7 +139,7 @@ export default async function HomePage() {
         .populate('author', 'name slug')
         .lean(),
       Article.find(baseFilter)
-        .sort({ publishedAt: -1 })
+        .sort({ isLatest: -1, publishedAt: -1 })
         .limit(18)
         .select('-content -revisions')
         .populate('category', 'name slug')
@@ -152,7 +158,7 @@ export default async function HomePage() {
         .lean(),
       GalleryItem.find({ type: 'video', isPublished: true })
         .sort({ publishedAt: -1 })
-        .limit(4)
+        .limit(12)
         .lean(),
     ]);
 
@@ -265,16 +271,18 @@ export default async function HomePage() {
     .map((s) => extraCatIdBySlug.get(s))
     .filter(Boolean);
 
-  const deshVideshRaw =
+  const deshVideshFilter =
     deshVideshIds.length > 0
-      ? await Article.find({ ...baseFilter, category: { $in: deshVideshIds } })
-          .sort({ publishedAt: -1 })
-          .limit(8)
-          .select('-content -revisions')
-          .populate('category', 'name slug')
-          .populate('author', 'name slug')
-          .lean()
-      : [];
+      ? { $or: [{ isDeshVidesh: true }, { category: { $in: deshVideshIds } }] }
+      : { isDeshVidesh: true };
+
+  const deshVideshRaw = await Article.find({ ...baseFilter, ...deshVideshFilter })
+    .sort({ isDeshVidesh: -1, publishedAt: -1 })
+    .limit(8)
+    .select('-content -revisions')
+    .populate('category', 'name slug')
+    .populate('author', 'name slug')
+    .lean();
   const deshVideshArticles = serializeArticles(deshVideshRaw);
 
   const customBlockMap = new Map<string, ArticleCardData[]>();
@@ -294,29 +302,33 @@ export default async function HomePage() {
     })
   );
 
+  const fillToLimit = (primary: ArticleCardData[], limit: number): ArticleCardData[] => {
+    const seen = new Set(primary.map((a) => a._id));
+    const filled = [...primary];
+    for (const art of latest) {
+      if (filled.length >= limit) break;
+      if (!seen.has(art._id)) {
+        seen.add(art._id);
+        filled.push(art);
+      }
+    }
+    return filled.slice(0, limit);
+  };
+
   const resolveBlockArticles = (blk: IHomepageBlock): { items: ArticleCardData[]; href: string } => {
     const limit = blk.limit || 5;
     switch (blk.source) {
       case 'featured':
-        return { items: featured.slice(0, limit), href: '/latest' };
+        return { items: fillToLimit(featured, limit), href: '/latest' };
       case 'breaking':
-        return {
-          items: (breaking.length > 0 ? breaking : latest).slice(0, limit),
-          href: '/breaking',
-        };
+        return { items: fillToLimit(breaking, limit), href: '/breaking' };
       case 'trending':
-        return {
-          items: (trending.length > 0 ? trending : latest).slice(0, limit),
-          href: '/latest',
-        };
+        return { items: fillToLimit(trending, limit), href: '/latest' };
       case 'desh_videsh':
-        return {
-          items: (deshVideshArticles.length > 0 ? deshVideshArticles : latest).slice(0, limit),
-          href: '/category/national',
-        };
+        return { items: fillToLimit(deshVideshArticles, limit), href: '/category/national' };
       case 'category':
         return {
-          items: (customBlockMap.get(blk.categorySlug) || latest).slice(0, limit),
+          items: fillToLimit(customBlockMap.get(blk.categorySlug) || [], limit),
           href: blk.categorySlug ? `/category/${blk.categorySlug}` : '/latest',
         };
       case 'latest':
@@ -369,14 +381,22 @@ export default async function HomePage() {
         !leftBriefs.some((b) => b._id === a._id)
     )
     .slice(0, 3);
-  const centerFeed = latest
+  const centerFeedBase = latest
     .filter(
       (a) =>
         a._id !== lead?._id &&
         a._id !== leftTop?._id &&
         !leftBriefs.some((b) => b._id === a._id)
     )
-    .slice(0, 5);
+    .slice(0, 8);
+
+  const centerFeed =
+    followedSlugs.length > 0
+      ? [
+          ...latest.filter((a) => a.category && followedSlugs.includes(a.category.slug)),
+          ...centerFeedBase.filter((a) => !a.category || !followedSlugs.includes(a.category.slug)),
+        ].slice(0, 6)
+      : centerFeedBase.slice(0, 5);
   const centerBottomFeed = trending.slice(0, 3);
 
   const leadImg =
@@ -418,60 +438,50 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* 0C. 4-BLOCK EDITORIAL GRID (Left/Right Top & Left/Right Bottom) */}
+        {/* 0C. 4-BLOCK EDITORIAL GRID (2 Columns on Mobile & Desktop, Amar Ujala Card Style) */}
         <section aria-label="Featured 4-Block News Grid" className="mb-8">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
             {(
               [
-                { key: 'topLeft', cfg: blocksCfg.topLeft },
-                { key: 'topRight', cfg: blocksCfg.topRight },
-                { key: 'bottomLeft', cfg: blocksCfg.bottomLeft },
-                { key: 'bottomRight', cfg: blocksCfg.bottomRight },
+                { key: 'topLeft', cfg: blocksCfg.topLeft, tint: 'bg-sky-50/70' },
+                { key: 'topRight', cfg: blocksCfg.topRight, tint: 'bg-amber-50/50' },
+                { key: 'bottomLeft', cfg: blocksCfg.bottomLeft, tint: 'bg-sky-50/70' },
+                { key: 'bottomRight', cfg: blocksCfg.bottomRight, tint: 'bg-amber-50/50' },
               ] as const
             )
               .filter(({ cfg }) => cfg.enabled)
-              .map(({ key, cfg }) => {
+              .map(({ key, cfg, tint }) => {
                 const { items, href } = resolveBlockArticles(cfg);
                 return (
                   <div
                     key={key}
-                    className="rounded-lg border border-neutral-200 bg-white p-4 shadow-2xs"
+                    className="min-w-0 md:rounded-lg md:border md:border-neutral-200 md:bg-white md:p-4 md:shadow-2xs"
                   >
-                    <div className="mb-3 flex items-center justify-between border-b-2 border-neutral-900 pb-2">
-                      <h2 className="text-base sm:text-lg font-extrabold text-neutral-950 flex items-center gap-2">
-                        <span className="h-4 w-1 bg-[#c8102e] rounded-full" />
-                        {cfg.title}
+                    <div className="mb-3 flex items-end justify-between gap-1 md:border-b-2 md:border-neutral-900 md:pb-2">
+                      <h2 className="text-sm sm:text-lg font-extrabold text-neutral-950 border-b-[3px] border-[#c8102e] pb-1 md:border-b-0 md:pb-0 leading-tight flex items-center gap-2">
+                        <span className="hidden md:inline-block h-4 w-1 bg-[#c8102e] rounded-full" />
+                        <Link href={href} className="hover:text-[#c8102e]">
+                          {cfg.title}
+                        </Link>
                       </h2>
                       <Link
                         href={href}
-                        className="inline-flex items-center gap-0.5 text-xs font-bold text-[#c8102e] hover:underline"
+                        className="hidden sm:inline-flex items-center gap-0.5 text-xs font-bold text-[#c8102e] hover:underline shrink-0"
                       >
                         <T k="viewAll" /> <ChevronRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
-                    <div className="divide-y divide-neutral-200">
+
+                    <div className="space-y-3 md:space-y-0 md:divide-y md:divide-neutral-200">
                       {items.map((art) => (
                         <article
                           key={`${key}-${art._id}`}
-                          className="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3 group"
+                          className={`overflow-hidden rounded-lg border border-neutral-200/80 ${tint} group shadow-2xs flex flex-col md:rounded-none md:border-0 md:bg-transparent md:shadow-none md:py-2.5 md:first:pt-1 md:last:pb-1 md:flex-row-reverse md:items-center md:justify-between md:gap-3`}
                         >
-                          <div className="min-w-0 flex-1">
-                            {art.category && (
-                              <Link
-                                href={`/category/${art.category.slug}`}
-                                className="inline-block text-[10px] font-bold uppercase tracking-wide text-[#c8102e] mb-0.5"
-                              >
-                                <CatName name={art.category.name} slug={art.category.slug} />
-                              </Link>
-                            )}
-                            <h3 className="text-sm font-semibold leading-snug text-neutral-900 group-hover:text-[#c8102e] line-clamp-2">
-                              <Link href={`/news/${art.slug}`}>{art.title}</Link>
-                            </h3>
-                          </div>
                           {art.featuredImage && (
                             <Link
                               href={`/news/${art.slug}`}
-                              className="shrink-0 w-20 h-14 overflow-hidden rounded bg-neutral-100"
+                              className="block w-full aspect-[16/10] overflow-hidden bg-neutral-100 md:w-24 md:h-16 md:shrink-0 md:rounded"
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
@@ -482,6 +492,26 @@ export default async function HomePage() {
                               />
                             </Link>
                           )}
+                          <div className="p-2.5 sm:p-3 md:p-0 md:min-w-0 md:flex-1">
+                            {art.category && (
+                              <Link
+                                href={`/category/${art.category.slug}`}
+                                className="block text-[10px] sm:text-[11px] font-medium md:font-bold text-neutral-500 md:text-[#c8102e] mb-1 md:mb-0.5 truncate"
+                              >
+                                <CatName name={art.category.name} slug={art.category.slug} />
+                              </Link>
+                            )}
+                            <h3 className="text-xs sm:text-sm font-bold md:font-semibold leading-snug text-neutral-900 group-hover:text-[#c8102e] line-clamp-3 min-h-[3.6em] md:min-h-0 md:line-clamp-2">
+                              <Link href={`/news/${art.slug}`}>
+                                {art.category && (
+                                  <span className="text-[#c8102e] md:hidden">
+                                    <CatName name={art.category.name} slug={art.category.slug} />:{' '}
+                                  </span>
+                                )}
+                                {art.title}
+                              </Link>
+                            </h3>
+                          </div>
                         </article>
                       ))}
                     </div>
@@ -628,6 +658,24 @@ export default async function HomePage() {
 
                   {/* Center News Feed Ad Slot (Admin Manageable) */}
                   <AdSlot placement="center_feed" />
+
+                  {/* Personalized Followed Categories Indicator */}
+                  {followedSlugs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-100 bg-red-50/50 px-3.5 py-2 text-xs">
+                      <span className="font-bold text-[#c8102e]">
+                        {lang === 'hi' ? 'आपकी फॉलो की गई खबरें:' : 'Following:'}
+                      </span>
+                      {followedSlugs.map((slug) => (
+                        <Link
+                          key={`flw-${slug}`}
+                          href={`/category/${slug}`}
+                          className="rounded-full bg-white border border-red-200 px-2.5 py-0.5 font-semibold text-neutral-800 hover:border-[#c8102e]"
+                        >
+                          <CatName name={slug} slug={slug} />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Rich News Feed Cards with Share & Bookmark Footer */}
                   <div className="space-y-4">

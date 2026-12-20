@@ -59,7 +59,7 @@ export function EPaperReader({
   pdfEditions?: EPaperPdfEdition[];
   todayLabel: string;
 }) {
-  const [viewMode, setViewMode] = useState<'digital' | 'print'>('digital');
+  const [viewMode, setViewMode] = useState<'digital' | 'print'>('print');
   const [activeTab, setActiveTab] = useState('all');
   const [pageIndex, setPageIndex] = useState(0);
   const [fullScreen, setFullScreen] = useState(false);
@@ -125,7 +125,7 @@ export function EPaperReader({
             <span className="text-neutral-300">|</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/amar-vardan-logo.jpg"
+              src="/images/amar-vardan-logo.png"
               alt="Amar Vardan Magazine"
               className="h-7 w-auto object-contain"
             />
@@ -260,101 +260,14 @@ export function EPaperReader({
               })()}
             </div>
           ) : (
-            <>
-              {/* Fallback Digital Section Tabs when no PDF is uploaded */}
-              <div className="flex items-center justify-center gap-6 overflow-x-auto no-scrollbar border-b border-neutral-200 pb-3 text-sm font-medium">
-                {DIGITAL_TABS.map((tab) => (
-                  <button
-                    key={tab.slug}
-                    type="button"
-                    onClick={() => setActiveTab(tab.slug)}
-                    className={`shrink-0 pb-1 transition-colors ${
-                      activeTab === tab.slug
-                        ? 'border-b-2 border-[#c8102e] font-bold text-[#c8102e]'
-                        : 'text-neutral-600 hover:text-neutral-950'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <h1 className="mt-6 font-serif text-2xl sm:text-3xl font-black text-neutral-950">
-                {DIGITAL_TABS.find((t) => t.slug === activeTab)?.label || 'Front Page'}
-              </h1>
-
-              {digitalFiltered.length === 0 ? (
-                <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-10 text-center text-sm text-neutral-500">
-                  No stories published in this section yet.
-                </div>
-              ) : (
-                <div className="mt-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 shadow-xs space-y-6">
-                  <article className="grid grid-cols-1 gap-6 md:grid-cols-12 items-center pb-6 border-b border-neutral-200 group">
-                    <Link
-                      href={`/news/${digitalFiltered[0].slug}`}
-                      className="md:col-span-6 overflow-hidden rounded-xl bg-neutral-100 aspect-[16/10]"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={
-                          digitalFiltered[0].featuredImage ||
-                          'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80'
-                        }
-                        alt={digitalFiltered[0].title}
-                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </Link>
-                    <div className="md:col-span-6">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#c8102e]">
-                        {digitalFiltered[0].categoryName}
-                      </span>
-                      <h2 className="mt-1 text-xl sm:text-2xl font-extrabold leading-snug text-neutral-950 group-hover:text-[#c8102e]">
-                        <Link href={`/news/${digitalFiltered[0].slug}`}>
-                          {digitalFiltered[0].title}
-                        </Link>
-                      </h2>
-                      <p className="mt-2.5 text-sm text-neutral-600 leading-relaxed">
-                        {digitalFiltered[0].subtitle || digitalFiltered[0].shortDescription}
-                      </p>
-                    </div>
-                  </article>
-
-                  <div className="divide-y divide-neutral-200">
-                    {digitalFiltered.slice(1).map((art) => (
-                      <article
-                        key={art._id}
-                        className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0 group"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[11px] font-bold uppercase text-[#c8102e]">
-                            {art.categoryName}
-                          </span>
-                          <h3 className="mt-0.5 text-base sm:text-lg font-bold leading-snug text-neutral-950 group-hover:text-[#c8102e]">
-                            <Link href={`/news/${art.slug}`}>{art.title}</Link>
-                          </h3>
-                          <p className="mt-1 line-clamp-2 text-xs sm:text-sm text-neutral-600">
-                            {art.shortDescription}
-                          </p>
-                        </div>
-                        {art.featuredImage && (
-                          <Link
-                            href={`/news/${art.slug}`}
-                            className="h-20 w-32 sm:h-24 sm:w-40 shrink-0 overflow-hidden rounded-lg bg-neutral-100"
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={art.featuredImage}
-                              alt={art.title}
-                              className="h-full w-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          </Link>
-                        )}
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
+            <div className="mt-6 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-12 text-center">
+              <p className="text-base font-bold text-neutral-800">
+                इस संस्करण के लिए अभी कोई ई-पेपर PDF अपलोड नहीं की गई है।
+              </p>
+              <p className="mt-1 text-xs text-neutral-500">
+                No e-Paper PDF uploaded for this date/edition yet. Admin can upload a daily newspaper PDF from Admin &rarr; e-Paper / Newspaper.
+              </p>
+            </div>
           )}
         </div>
       ) : (
@@ -458,86 +371,14 @@ export function EPaperReader({
               />
             </div>
           ) : (
-          <div className="relative mx-auto mt-6 max-w-6xl flex items-center justify-center">
-            <button
-              type="button"
-              disabled={pageIndex <= 0}
-              onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
-              aria-label="Previous page"
-              className="hidden lg:flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-md border border-neutral-200 text-neutral-700 hover:text-[#c8102e] disabled:opacity-30 mr-4"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-
-            <div className="w-full max-w-4xl rounded bg-white p-6 sm:p-10 shadow-xl border border-neutral-300">
-              {/* Newspaper Print Masthead */}
-              <div className="border-b-4 border-double border-neutral-900 pb-3 text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/images/amar-vardan-logo.jpg"
-                  alt="Amar Vardan Magazine"
-                  className="mx-auto h-14 sm:h-16 w-auto object-contain"
-                />
-                <div className="mt-2 flex flex-wrap items-center justify-between border-t border-neutral-300 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
-                  <span>{edition}</span>
-                  <span>{pageTitles[pageIndex] || `Page ${pageIndex + 1}`}</span>
-                  <span>{selectedDate}</span>
-                </div>
-              </div>
-
-              {/* Multi-column Traditional Newspaper Broadsheet Grid */}
-              <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-neutral-300">
-                {displayPrintArticles.map((art, i) => (
-                  <article
-                    key={art._id}
-                    className={`pt-4 md:pt-0 ${i > 0 ? 'md:pl-5' : ''} ${
-                      i === 0 ? 'md:col-span-2' : ''
-                    }`}
-                  >
-                    <span className="inline-block bg-[#c8102e] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white mb-1.5">
-                      {art.categoryName}
-                    </span>
-                    <h2
-                      className={`font-serif font-black leading-tight text-neutral-950 hover:text-[#c8102e] ${
-                        i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'
-                      }`}
-                    >
-                      <Link href={`/news/${art.slug}`}>{art.title}</Link>
-                    </h2>
-                    {art.subtitle && i === 0 && (
-                      <p className="mt-1.5 text-sm font-medium text-neutral-700">{art.subtitle}</p>
-                    )}
-                    {art.featuredImage && (
-                      <Link href={`/news/${art.slug}`} className="mt-3 block overflow-hidden border border-neutral-200">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={art.featuredImage}
-                          alt={art.title}
-                          className={`w-full object-cover ${i === 0 ? 'h-56 sm:h-64' : 'h-36'}`}
-                        />
-                      </Link>
-                    )}
-                    <p className="mt-2.5 font-serif text-xs sm:text-[13px] leading-relaxed text-neutral-800 text-justify">
-                      {art.shortDescription}
-                    </p>
-                    <p className="mt-2 text-[10px] font-bold uppercase text-neutral-500">
-                      By {art.authorName}
-                    </p>
-                  </article>
-                ))}
-              </div>
+            <div className="mx-auto mt-6 max-w-4xl rounded-xl border border-dashed border-neutral-300 bg-white p-12 text-center shadow-xs">
+              <p className="text-base font-bold text-neutral-800">
+                इस संस्करण के लिए अभी कोई ई-पेपर PDF अपलोड नहीं की गई है।
+              </p>
+              <p className="mt-1 text-xs text-neutral-500">
+                No e-Paper PDF uploaded for this date/edition yet. Admin can upload a daily newspaper PDF from Admin &rarr; e-Paper / Newspaper.
+              </p>
             </div>
-
-            <button
-              type="button"
-              disabled={pageIndex >= totalPages - 1}
-              onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
-              aria-label="Next page"
-              className="hidden lg:flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-md border border-neutral-200 text-neutral-700 hover:text-[#c8102e] disabled:opacity-30 ml-4"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
           )}
         </div>
       )}

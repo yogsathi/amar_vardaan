@@ -25,6 +25,7 @@ export interface IUser extends Document {
   isActive: boolean;
   approvalStatus: 'approved' | 'pending' | 'rejected';
   city: string;
+  customPermissions?: string[];
   twoFactorEnabled: boolean;
   twoFactorSecret?: string;
   failedLoginAttempts: number;
@@ -64,6 +65,7 @@ const UserSchema = new Schema<IUser>(
       index: true,
     },
     city: { type: String, default: '', maxlength: 120 },
+    customPermissions: { type: [String], default: [] },
     twoFactorEnabled: { type: Boolean, default: false },
     twoFactorSecret: { type: String, select: false },
     failedLoginAttempts: { type: Number, default: 0 },

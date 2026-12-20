@@ -2,10 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store/store';
-import { PlaySquare, X } from 'lucide-react';
-import { T } from './TranslatedText';
+import { X } from 'lucide-react';
 
 export interface TickerItem {
   _id: string;
@@ -22,6 +22,7 @@ interface CombinedTickerItem {
 }
 
 export function BreakingTicker({ items }: { items: TickerItem[] }) {
+  const pathname = usePathname();
   const lang = useSelector((state: RootState) => state.ui.lang);
   const [dismissed, setDismissed] = useState(false);
   const [externalHeadlines, setExternalHeadlines] = useState<
@@ -69,19 +70,15 @@ export function BreakingTicker({ items }: { items: TickerItem[] }) {
     return () => clearInterval(timer);
   }, [combined.length]);
 
-  if (dismissed || combined.length === 0) return null;
+  if (pathname?.startsWith('/epaper') || dismissed || combined.length === 0) return null;
 
   const current = combined[activeIdx % combined.length] || combined[0];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-3 sm:px-4 pt-3 overflow-hidden">
       <div className="flex w-full items-center justify-between gap-2 sm:gap-3 rounded bg-[#d91c2b] px-2.5 sm:px-3 py-2 text-white shadow-xs overflow-hidden">
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-white px-2 py-1 text-[10px] sm:text-[11px] font-bold text-[#d91c2b] whitespace-nowrap">
-            <PlaySquare className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-            <T k="nowPlaying" />
-          </span>
-
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-white animate-pulse" />
           {current.external ? (
             <a
               href={current.href}
@@ -90,11 +87,6 @@ export function BreakingTicker({ items }: { items: TickerItem[] }) {
               className="min-w-0 flex-1 truncate text-xs sm:text-sm font-bold hover:underline"
               title={current.title}
             >
-              {current.source && (
-                <span className="mr-1.5 rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-semibold">
-                  {current.source}
-                </span>
-              )}
               {current.title}
             </a>
           ) : (

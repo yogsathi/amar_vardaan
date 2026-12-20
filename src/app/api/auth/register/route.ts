@@ -58,8 +58,8 @@ export async function POST(request: NextRequest) {
       role: data.role,
       city: stripAllHtml(data.city || ''),
       bio: stripAllHtml(data.bio || ''),
-      isActive: false,
-      approvalStatus: 'pending',
+      isActive: true,
+      approvalStatus: 'approved',
     });
 
     await logActivity({
@@ -68,15 +68,14 @@ export async function POST(request: NextRequest) {
       action: 'CONTRIBUTOR_REGISTERED',
       resource: 'user',
       resourceId: String(user._id),
-      details: `Registered for role "${user.role}" (pending admin approval)`,
+      details: `Registered & auto-activated for role "${user.role}"`,
       headers: request.headers,
       severity: 'info',
     });
 
     return jsonSuccess(
       {
-        message:
-          'Registration submitted! An Admin will review and approve your account before you can sign in.',
+        message: 'Registration successful! Logging you in...',
       },
       201
     );

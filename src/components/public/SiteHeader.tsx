@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store/store';
 import { setLang } from '@/store/uiSlice';
@@ -29,6 +29,8 @@ import {
   PlaySquare,
   Crown,
   Camera,
+  Plus,
+  Minus,
 } from 'lucide-react';
 
 export interface NavCategory {
@@ -129,6 +131,7 @@ export function SiteHeader({
   inTheNews?: InTheNewsItem[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const dispatch = useDispatch();
   const lang = useSelector((state: RootState) => state.ui.lang);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -138,6 +141,8 @@ export function SiteHeader({
   const [tempC, setTempC] = useState<string | null>(null);
   const [locationOpen, setLocationOpen] = useState(false);
   const [selectedState, setSelectedState] = useState('Uttar Pradesh');
+  const [citySearch, setCitySearch] = useState('');
+  const [followedCats, setFollowedCats] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<
     { _id: string; title: string; slug: string; category?: { name: string } }[]
@@ -208,6 +213,15 @@ export function SiteHeader({
     if (savedLang === 'hi' || savedLang === 'en') {
       dispatch(setLang(savedLang));
     }
+    try {
+      const savedFollows = localStorage.getItem('av_followed_cats');
+      if (savedFollows) {
+        const arr = JSON.parse(savedFollows);
+        if (Array.isArray(arr)) setFollowedCats(arr);
+      }
+    } catch {
+      // ignore
+    }
     const savedLoc = typeof window !== 'undefined' ? localStorage.getItem('av_user_location') : null;
     if (savedLoc) {
       try {
@@ -232,6 +246,18 @@ export function SiteHeader({
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
+
+  const toggleFollowCategory = (slug: string) => {
+    setFollowedCats((prev) => {
+      const next = prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug];
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('av_followed_cats', JSON.stringify(next));
+        document.cookie = `av_followed_cats=${encodeURIComponent(next.join(','))}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+      router.refresh();
+      return next;
+    });
+  };
 
   const toggleLang = (next: 'en' | 'hi') => {
     dispatch(setLang(next));
@@ -419,7 +445,7 @@ export function SiteHeader({
             </button>
           </div>
 
-          <div className="flex items-center shrink-0 border-l border-white/15 pl-2 sm:pl-3 gap-1.5 sm:gap-2.5">
+          <div className="hidden md:flex items-center shrink-0 border-l border-white/15 pl-3 gap-2.5">
             <button
               type="button"
               onClick={() => setLocationOpen((v) => !v)}
@@ -453,8 +479,8 @@ export function SiteHeader({
         </div>
       </nav>
 
-      {/* 3. "#" Trending Hashtag Sub-bar (Amar Ujala-style) */}
-      {inTheNews.length > 0 && (
+      {/* 3. "#" Trending Hashtag Sub-bar (hidden on /epaper) */}
+      {!pathname?.startsWith('/epaper') && inTheNews.length > 0 && (
         <div className="border-b border-neutral-200 bg-white">
           <div className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto no-scrollbar px-4 py-2 text-xs">
             <span className="shrink-0 font-black text-neutral-900 text-sm">#</span>
@@ -471,70 +497,161 @@ export function SiteHeader({
         </div>
       )}
 
-      {/* State & City Location Filter Bar */}
+      {/* Right Slide-Out Location Drawer (Amar Ujala-style) */}
       {locationOpen && (
-        <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-4">
-          <div className="mx-auto max-w-5xl space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase text-neutral-700">
-                {lang === 'hi'
-                  ? 'राज्य और शहर के अनुसार खबरें व मौसम चुनें'
-                  : 'Filter News & Weather by State / City'}
+        <div className="fixed inset-0 z-50">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setLocationOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="fixed inset-y-0 right-0 z-10 flex w-80 max-w-[88vw] flex-col bg-white shadow-2xl">
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3.5">
+              <span className="text-base font-extrabold text-neutral-950">
+                {lang === 'hi' ? 'अपना शहर चुनें' : 'Select Your City'}
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    detectUserLocation();
-                    setLocationOpen(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded bg-[#c8102e] px-3 py-1 text-xs font-bold text-white hover:bg-[#9e0c24]"
-                >
-                  <LocateFixed className="h-3.5 w-3.5" />
-                  {lang === 'hi' ? 'मेरी वर्तमान लोकेशन' : 'Detect My Location'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocationOpen(false)}
-                  className="rounded border border-neutral-300 bg-white p-1 text-neutral-600"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+              <button
+                type="button"
+                onClick={() => setLocationOpen(false)}
+                aria-label="Close location drawer"
+                className="p-1 text-neutral-600 hover:text-[#c8102e]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Search City + Auto Detect */}
+            <div className="border-b border-neutral-200 px-4 py-3 space-y-2.5">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={citySearch}
+                  onChange={(e) => setCitySearch(e.target.value)}
+                  placeholder={lang === 'hi' ? 'शहर का नाम खोजें...' : 'search by city name...'}
+                  className="w-full rounded border border-neutral-300 bg-neutral-50 py-2 pl-3 pr-9 text-sm focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                />
+                <Search className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-neutral-400" />
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  detectUserLocation();
+                  setLocationOpen(false);
+                }}
+                className="flex w-full items-center justify-center gap-1.5 rounded bg-[#c8102e] py-1.5 text-xs font-bold text-white hover:bg-[#9e0c24]"
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                {lang === 'hi' ? 'मेरी वर्तमान लोकेशन चुनें' : 'Detect My Location'}
+              </button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {INDIA_LOCATIONS.map((loc) => (
-                <button
-                  key={loc.state}
-                  type="button"
-                  onClick={() => setSelectedState(loc.state)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                    selectedState === loc.state
-                      ? 'bg-neutral-950 text-white'
-                      : 'bg-white border border-neutral-300 text-neutral-700 hover:border-[#c8102e]'
-                  }`}
-                >
-                  {lang === 'hi' ? loc.stateHi : loc.state}
-                </button>
-              ))}
-            </div>
+            {/* Scrollable Top Cities + States Accordion */}
+            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-5">
+              <div>
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 mb-2">
+                  {lang === 'hi' ? 'प्रमुख शहर (Top Cities)' : 'Top Cities'}
+                </h3>
+                <div className="divide-y divide-neutral-100">
+                  {INDIA_LOCATIONS.flatMap((l) => l.cities)
+                    .filter((c) =>
+                      !citySearch.trim()
+                        ? true
+                        : c.name.toLowerCase().includes(citySearch.trim().toLowerCase())
+                    )
+                    .slice(0, 8)
+                    .map((c) => {
+                      const isCurrent = cityName.toLowerCase() === c.name.toLowerCase();
+                      return (
+                        <div
+                          key={`top-${c.name}`}
+                          className="flex items-center justify-between py-2.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              fetchWeather(c.lat, c.lon, c.name);
+                              setLocationOpen(false);
+                              router.push(`/search?q=${encodeURIComponent(c.name)}`);
+                            }}
+                            className="text-sm font-medium text-neutral-800 hover:text-[#c8102e]"
+                          >
+                            {c.name}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              fetchWeather(c.lat, c.lon, c.name);
+                              setLocationOpen(false);
+                              router.push(`/search?q=${encodeURIComponent(c.name)}`);
+                            }}
+                            className={`rounded-full border px-3 py-0.5 text-[11px] font-semibold transition-colors ${
+                              isCurrent
+                                ? 'border-[#c8102e] bg-[#c8102e] text-white'
+                                : 'border-neutral-300 text-neutral-600 hover:border-[#c8102e] hover:text-[#c8102e]'
+                            }`}
+                          >
+                            {isCurrent
+                              ? lang === 'hi'
+                                ? 'चयनित'
+                                : 'Selected'
+                              : lang === 'hi'
+                              ? 'Follow'
+                              : 'Follow'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {INDIA_LOCATIONS.find((l) => l.state === selectedState)?.cities.map((c) => (
-                <button
-                  key={c.name}
-                  type="button"
-                  onClick={() => {
-                    fetchWeather(c.lat, c.lon, c.name);
-                    setLocationOpen(false);
-                    router.push(`/search?q=${encodeURIComponent(c.name)}`);
-                  }}
-                  className="rounded border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:border-[#c8102e] hover:text-[#c8102e]"
-                >
-                  {c.name}
-                </button>
-              ))}
+              <div>
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 mb-2">
+                  {lang === 'hi' ? 'राज्य (States)' : 'States'}
+                </h3>
+                <div className="divide-y divide-neutral-100">
+                  {INDIA_LOCATIONS.map((loc) => {
+                    const isExpanded = selectedState === loc.state;
+                    return (
+                      <div key={loc.state} className="py-2.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedState(isExpanded ? '' : loc.state)
+                          }
+                          className="flex w-full items-center justify-between text-sm font-semibold text-neutral-900 hover:text-[#c8102e]"
+                        >
+                          <span>{lang === 'hi' ? loc.stateHi : loc.state}</span>
+                          {isExpanded ? (
+                            <Minus className="h-4 w-4 text-neutral-500" />
+                          ) : (
+                            <Plus className="h-4 w-4 text-neutral-500" />
+                          )}
+                        </button>
+                        {isExpanded && (
+                          <div className="mt-2 pl-2 flex flex-wrap gap-1.5">
+                            {loc.cities.map((c) => (
+                              <button
+                                key={`st-${c.name}`}
+                                type="button"
+                                onClick={() => {
+                                  fetchWeather(c.lat, c.lon, c.name);
+                                  setLocationOpen(false);
+                                  router.push(`/search?q=${encodeURIComponent(c.name)}`);
+                                }}
+                                className="rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e]"
+                              >
+                                {c.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -730,20 +847,39 @@ export function SiteHeader({
                 <Tv className="h-4 w-4 text-[#c8102e]" />
               </Link>
 
-              {/* Category List with Pill Buttons */}
-              {categories.map((cat) => (
-                <Link
-                  key={cat._id}
-                  href={`/category/${cat.slug}`}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between py-3 font-medium text-neutral-800 hover:text-[#c8102e]"
-                >
-                  <span>{translateCategory(cat.name, cat.slug, lang)}</span>
-                  <span className="rounded-full border border-neutral-300 px-3 py-0.5 text-[11px] font-medium text-neutral-600">
-                    {lang === 'hi' ? 'देखें' : 'View'}
-                  </span>
-                </Link>
-              ))}
+              {/* Category List with Follow / Following Pill Buttons */}
+              {categories.map((cat) => {
+                const isFollowed = followedCats.includes(cat.slug);
+                return (
+                  <div
+                    key={cat._id}
+                    className="flex items-center justify-between py-3 font-medium text-neutral-800"
+                  >
+                    <Link
+                      href={`/category/${cat.slug}`}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 hover:text-[#c8102e]"
+                    >
+                      {translateCategory(cat.name, cat.slug, lang)}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => toggleFollowCategory(cat.slug)}
+                      className={`rounded-full border px-3 py-0.5 text-[11px] font-semibold transition-colors ${
+                        isFollowed
+                          ? 'border-[#c8102e] bg-[#c8102e] text-white'
+                          : 'border-neutral-300 text-neutral-600 hover:border-[#c8102e] hover:text-[#c8102e]'
+                      }`}
+                    >
+                      {isFollowed
+                        ? lang === 'hi'
+                          ? 'Following ✓'
+                          : 'Following ✓'
+                        : 'Follow'}
+                    </button>
+                  </div>
+                );
+              })}
 
               {/* Portal Info Links */}
               <div className="py-3 space-y-2 text-xs font-semibold text-neutral-600">

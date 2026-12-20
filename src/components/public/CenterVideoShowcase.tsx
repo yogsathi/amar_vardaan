@@ -5,33 +5,13 @@ import Link from 'next/link';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store/store';
 import { Play, ChevronRight } from 'lucide-react';
+import { toYouTubeEmbedUrl } from '@/lib/youtube';
 
 export interface VideoShowcaseItem {
   _id: string;
   title: string;
   mediaUrl: string;
   thumbnailUrl?: string;
-}
-
-function getYouTubeEmbedUrl(url: string): string | null {
-  if (!url || url.includes('dQw4w9WgXcQ')) return null;
-  try {
-    const u = new URL(url);
-    let id = '';
-    if (u.hostname.includes('youtu.be')) {
-      id = u.pathname.replace('/', '').trim();
-    } else if (u.hostname.includes('youtube.com')) {
-      if (u.pathname.startsWith('/embed/')) {
-        id = u.pathname.replace('/embed/', '').split('/')[0];
-      } else {
-        id = u.searchParams.get('v') || '';
-      }
-    }
-    if (!id) return null;
-    return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0`;
-  } catch {
-    return null;
-  }
 }
 
 export function CenterVideoShowcase({ videos }: { videos: VideoShowcaseItem[] }) {
@@ -41,7 +21,7 @@ export function CenterVideoShowcase({ videos }: { videos: VideoShowcaseItem[] })
   if (!videos || videos.length === 0) return null;
 
   const active = videos[activeIdx] || videos[0];
-  const ytEmbed = getYouTubeEmbedUrl(active.mediaUrl);
+  const ytEmbed = toYouTubeEmbedUrl(active.mediaUrl, true);
   const hasPlayableMp4 = Boolean(active.mediaUrl && !active.mediaUrl.includes('dQw4w9WgXcQ') && !ytEmbed);
 
   return (

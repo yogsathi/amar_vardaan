@@ -48,6 +48,8 @@ export interface ArticleFormInitial {
   isFeatured?: boolean;
   isBreaking?: boolean;
   isTrending?: boolean;
+  isLatest?: boolean;
+  isDeshVidesh?: boolean;
   isEditorsPick?: boolean;
   seoTitle?: string;
   seoDescription?: string;
@@ -91,6 +93,8 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
   const [isFeatured, setIsFeatured] = useState(Boolean(initial?.isFeatured));
   const [isBreaking, setIsBreaking] = useState(Boolean(initial?.isBreaking));
   const [isTrending, setIsTrending] = useState(Boolean(initial?.isTrending));
+  const [isLatest, setIsLatest] = useState(Boolean(initial?.isLatest));
+  const [isDeshVidesh, setIsDeshVidesh] = useState(Boolean(initial?.isDeshVidesh));
   const [isEditorsPick, setIsEditorsPick] = useState(Boolean(initial?.isEditorsPick));
   const [seoTitle, setSeoTitle] = useState(initial?.seoTitle || '');
   const [seoDescription, setSeoDescription] = useState(initial?.seoDescription || '');
@@ -167,6 +171,8 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
       isFeatured,
       isBreaking,
       isTrending,
+      isLatest,
+      isDeshVidesh,
       isEditorsPick,
       seoTitle,
       seoDescription,
@@ -378,22 +384,49 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
               </div>
             )}
 
-            <div className="space-y-2 pt-2 text-sm">
+            <div className="space-y-2.5 pt-2 border-t border-neutral-100 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-neutral-700">
+                  News Placement / श्रेणी चुनें
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsLatest(false);
+                    setIsFeatured(false);
+                    setIsDeshVidesh(false);
+                    setIsTrending(false);
+                    setIsBreaking(false);
+                    setIsEditorsPick(false);
+                  }}
+                  className="text-[11px] font-semibold text-neutral-500 hover:text-[#c8102e]"
+                >
+                  Normal (सामान्य)
+                </button>
+              </div>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isLatest}
+                  onChange={(e) => setIsLatest(e.target.checked)}
+                />
+                <span>ताज़ा खबरें (Taaza Khabrein)</span>
+              </label>
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={isFeatured}
                   onChange={(e) => setIsFeatured(e.target.checked)}
                 />
-                <span>Featured Headline</span>
+                <span>बड़ी खबरें (Badi Khabrein / Featured)</span>
               </label>
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  checked={isBreaking}
-                  onChange={(e) => setIsBreaking(e.target.checked)}
+                  checked={isDeshVidesh}
+                  onChange={(e) => setIsDeshVidesh(e.target.checked)}
                 />
-                <span className="text-[#c8102e] font-semibold">Breaking News</span>
+                <span>देश-विदेश (Desh-Videsh)</span>
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -401,7 +434,15 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
                   checked={isTrending}
                   onChange={(e) => setIsTrending(e.target.checked)}
                 />
-                <span>Trending Story</span>
+                <span>ट्रेंडिंग (Trending Story)</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isBreaking}
+                  onChange={(e) => setIsBreaking(e.target.checked)}
+                />
+                <span className="text-[#c8102e] font-semibold">ब्रेकिंग न्यूज़ (Breaking News)</span>
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -409,7 +450,7 @@ export function ArticleEditorForm({ initial }: { initial?: ArticleFormInitial })
                   checked={isEditorsPick}
                   onChange={(e) => setIsEditorsPick(e.target.checked)}
                 />
-                <span>Editor&apos;s Pick</span>
+                <span>संपादकीय पसंद (Editor&apos;s Pick)</span>
               </label>
             </div>
 

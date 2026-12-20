@@ -56,6 +56,9 @@ export async function PUT(
       }
     }
     if (parsed.data.socialLinks !== undefined) target.socialLinks = parsed.data.socialLinks;
+    if (parsed.data.customPermissions !== undefined) {
+      target.customPermissions = parsed.data.customPermissions;
+    }
     if (parsed.data.password) {
       target.passwordHash = await hashPassword(parsed.data.password);
       target.sessions = [];

@@ -35,6 +35,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { email, password, totpCode } = parsed.data;
+    const portal = body?.portal === 'public' || body?.portal === 'admin' ? body.portal : undefined;
     await connectDB();
 
     const user = await User.findOne({ email: email.toLowerCase() }).select(
@@ -51,6 +52,14 @@ export async function POST(request: NextRequest) {
         severity: 'security',
       });
       return jsonError('Invalid email or password', 401);
+    }
+
+    if (portal === 'public' && (user.role === 'super_admin' || user.role === 'admin')) {
+      return jsonError('Admin accounts cannot sign in from the public website.', 403);
+    }
+
+    if (portal === 'admin' && user.role !== 'super_admin' && user.role !== 'admin') {
+      return jsonError('Authorized Admin access only. Please use the member login.', 403);
     }
 
     if (!user.isActive) {

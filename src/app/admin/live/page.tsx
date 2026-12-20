@@ -53,8 +53,48 @@ export default function AdminLiveStudioPage() {
 
   const startCamera = async () => {
     setCamError('');
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCamError('Camera API requires HTTPS or localhost. Use Stream Feed URL instead.');
+      return;
+    }
     try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
+      let mediaStream: MediaStream;
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } catch {
+        // Fallback to video-only if microphone is missing or denied
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      streamRef.current = mediaStream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = mediaStream;
+      }
+      setCameraOn(true);
+      setPreviewMode('camera');
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        setCamError(
+          'Camera permission denied. Click the 🔒 icon in your browser address bar → Allow Camera & Mic, then try again.'
+        );
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        setCamError(
+          'No webcam found on this device. Click "Share Screen" below or switch to "Stream Feed URL".'
+        );
+      } else {
+        setCamError('Could not start camera. Try "Share Screen" or "Stream Feed URL".');
+      }
+    }
+  };
+
+  const startScreenShare = async () => {
+    setCamError('');
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getDisplayMedia) {
+      setCamError('Screen sharing is not supported in this browser.');
+      return;
+    }
+    try {
+      const mediaStream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
         audio: true,
       });
@@ -65,7 +105,7 @@ export default function AdminLiveStudioPage() {
       setCameraOn(true);
       setPreviewMode('camera');
     } catch {
-      setCamError('Camera/microphone permission denied or no camera device found.');
+      setCamError('Screen share cancelled or blocked.');
     }
   };
 
@@ -250,14 +290,23 @@ export default function AdminLiveStudioPage() {
                       <p className="text-xs text-neutral-500">
                         Click below to turn on your studio camera &amp; mic for live preview.
                       </p>
-                      <button
-                        type="button"
-                        onClick={startCamera}
-                        className="rounded border border-neutral-700 px-4 py-2 text-xs font-bold text-white hover:border-[#c8102e]"
-                      >
-                        Turn On Camera
-                      </button>
-                      {camError && <p className="text-xs text-red-400">{camError}</p>}
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={startCamera}
+                          className="rounded border border-neutral-700 px-4 py-2 text-xs font-bold text-white hover:border-[#c8102e]"
+                        >
+                          Turn On Camera
+                        </button>
+                        <button
+                          type="button"
+                          onClick={startScreenShare}
+                          className="rounded border border-neutral-700 bg-neutral-900 px-4 py-2 text-xs font-bold text-neutral-200 hover:border-[#c8102e]"
+                        >
+                          Share Screen
+                        </button>
+                      </div>
+                      {camError && <p className="text-xs text-red-400 max-w-md mx-auto">{camError}</p>}
                     </div>
                   )}
                 </>

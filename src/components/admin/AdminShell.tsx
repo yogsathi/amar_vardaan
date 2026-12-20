@@ -20,6 +20,7 @@ import {
   ExternalLink,
   Menu,
   X,
+  Bell,
 } from 'lucide-react';
 import { hasPermission, getRoleLabel, type Permission, type UserRole } from '@/lib/rbac';
 
@@ -66,6 +67,35 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return null;
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState({
+    pendingUsers: 0,
+    draftArticles: 0,
+    unreadContacts: 0,
+    total: 0,
+  });
+
+  useEffect(() => {
+    const fetchNotifs = () => {
+      fetch('/api/admin/notifications')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.success && d.data) {
+            setNotifs({
+              pendingUsers: Number(d.data.pendingUsers || 0),
+              draftArticles: Number(d.data.draftArticles || 0),
+              unreadContacts: Number(d.data.unreadContacts || 0),
+              total: Number(d.data.total || 0),
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    fetchNotifs();
+    const timer = setInterval(fetchNotifs, 30000);
+    return () => clearInterval(timer);
+  }, [pathname]);
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -131,19 +161,38 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             const active =
               item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
+            const badgeCount =
+              item.href === '/admin/users'
+                ? notifs.pendingUsers
+                : item.href === '/admin/articles'
+                ? notifs.draftArticles
+                : item.href === '/admin/subscribers'
+                ? notifs.unreadContacts
+                : 0;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 rounded px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between gap-2 rounded px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
                     ? 'bg-[#c8102e] text-white'
                     : 'text-neutral-300 hover:bg-neutral-900 hover:text-white'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {badgeCount > 0 && (
+                  <span
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${
+                      active ? 'bg-white text-[#c8102e]' : 'bg-[#c8102e] text-white'
+                    }`}
+                  >
+                    {badgeCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -187,6 +236,70 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           {user && (
             <div className="flex items-center gap-4">
+              {/* Notification Bell with Live Red Counter */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((v) => !v)}
+                  aria-label="Admin Notifications"
+                  className="relative rounded-full border border-neutral-300 p-2 text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e]"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifs.total > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c8102e] px-1 text-[10px] font-black text-white shadow">
+                      {notifs.total}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-72 rounded-lg border border-neutral-200 bg-white p-3 shadow-xl z-50 space-y-2">
+                    <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
+                      <span className="text-xs font-extrabold uppercase text-neutral-900">
+                        Notifications ({notifs.total})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-neutral-400 hover:text-neutral-700"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <Link
+                      href="/admin/users"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-between rounded p-2 text-xs hover:bg-neutral-50"
+                    >
+                      <span className="font-semibold text-neutral-800">Pending User Approvals</span>
+                      <span className="rounded-full bg-[#c8102e] px-2 py-0.5 text-[10px] font-black text-white">
+                        {notifs.pendingUsers}
+                      </span>
+                    </Link>
+                    <Link
+                      href="/admin/articles"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-between rounded p-2 text-xs hover:bg-neutral-50"
+                    >
+                      <span className="font-semibold text-neutral-800">Draft / Pending Articles</span>
+                      <span className="rounded-full bg-[#c8102e] px-2 py-0.5 text-[10px] font-black text-white">
+                        {notifs.draftArticles}
+                      </span>
+                    </Link>
+                    <Link
+                      href="/admin/subscribers"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-between rounded p-2 text-xs hover:bg-neutral-50"
+                    >
+                      <span className="font-semibold text-neutral-800">New Contact / Ad Messages</span>
+                      <span className="rounded-full bg-[#c8102e] px-2 py-0.5 text-[10px] font-black text-white">
+                        {notifs.unreadContacts}
+                      </span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+
               <div className="text-right">
                 <p className="text-sm font-bold text-neutral-900">{user.name}</p>
                 <p className="text-[11px] font-semibold uppercase text-[#c8102e]">

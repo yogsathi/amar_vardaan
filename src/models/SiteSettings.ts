@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
+import { DEFAULT_CMS_PAGES, type CmsPageEntry } from '@/lib/cmsPages';
 
 export interface IHomepageBlock {
   enabled: boolean;
@@ -72,6 +73,7 @@ export interface ISiteSettings extends Document {
   };
   homepageSections: IHomepageSection[];
   homepageBlocks: IHomepageBlocksConfig;
+  cmsPages: CmsPageEntry[];
   newsletterSettings: {
     enabled: boolean;
     heading: string;
@@ -277,6 +279,25 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
         categorySlug: { type: String, default: '' },
         limit: { type: Number, default: 5 },
       },
+    },
+    cmsPages: {
+      type: [
+        {
+          key: { type: String, required: true },
+          enabled: { type: Boolean, default: true },
+          hi: {
+            title: { type: String, default: '' },
+            subtitle: { type: String, default: '' },
+            content: { type: String, default: '' },
+          },
+          en: {
+            title: { type: String, default: '' },
+            subtitle: { type: String, default: '' },
+            content: { type: String, default: '' },
+          },
+        },
+      ],
+      default: DEFAULT_CMS_PAGES,
     },
   },
   { timestamps: true }

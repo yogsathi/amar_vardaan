@@ -52,6 +52,8 @@ export const articleSchema = z.object({
   isFeatured: z.boolean().optional().default(false),
   isBreaking: z.boolean().optional().default(false),
   isTrending: z.boolean().optional().default(false),
+  isLatest: z.boolean().optional().default(false),
+  isDeshVidesh: z.boolean().optional().default(false),
   isEditorsPick: z.boolean().optional().default(false),
   seoTitle: z.string().max(160).optional().default(''),
   seoDescription: z.string().max(320).optional().default(''),
@@ -82,6 +84,7 @@ export const userCreateSchema = z.object({
   bio: z.string().max(1000).optional().default(''),
   avatar: z.string().max(500).optional().default(''),
   isActive: z.boolean().optional().default(true),
+  customPermissions: z.array(z.string()).optional().default([]),
 });
 
 export const userUpdateSchema = z.object({
@@ -92,6 +95,7 @@ export const userUpdateSchema = z.object({
   avatar: z.string().max(500).optional(),
   isActive: z.boolean().optional(),
   password: z.string().min(8).max(128).optional(),
+  customPermissions: z.array(z.string()).optional(),
   socialLinks: z
     .object({
       x: z.string().optional(),

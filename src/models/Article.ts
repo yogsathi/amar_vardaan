@@ -39,6 +39,8 @@ export interface IArticle extends Document {
   isFeatured: boolean;
   isBreaking: boolean;
   isTrending: boolean;
+  isLatest: boolean;
+  isDeshVidesh: boolean;
   isEditorsPick: boolean;
   views: number;
   readingTime: number;
@@ -86,6 +88,8 @@ const ArticleSchema = new Schema<IArticle>(
     isFeatured: { type: Boolean, default: false, index: true },
     isBreaking: { type: Boolean, default: false, index: true },
     isTrending: { type: Boolean, default: false, index: true },
+    isLatest: { type: Boolean, default: false, index: true },
+    isDeshVidesh: { type: Boolean, default: false, index: true },
     isEditorsPick: { type: Boolean, default: false, index: true },
     views: { type: Number, default: 0, index: true },
     readingTime: { type: Number, default: 1 },

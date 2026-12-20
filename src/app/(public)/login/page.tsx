@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store/store';
 import { setLang } from '@/store/uiSlice';
-import { Lock, UserPlus, ShieldCheck } from 'lucide-react';
+import { Lock, UserPlus, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 
 export default function PublicLoginPage() {
   const router = useRouter();
@@ -17,6 +17,7 @@ export default function PublicLoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [requires2FA, setRequires2FA] = useState(false);
 
@@ -45,6 +46,7 @@ export default function PublicLoginPage() {
         body: JSON.stringify({
           email,
           password,
+          portal: 'public',
           ...(requires2FA ? { totpCode } : {}),
         }),
       });
@@ -84,11 +86,27 @@ export default function PublicLoginPage() {
         setLoading(false);
         return;
       }
+      // Auto-login immediately after registration
+      const loginRes = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: regForm.email,
+          password: regForm.password,
+          portal: 'public',
+        }),
+      });
+      if (loginRes.ok) {
+        router.push('/dashboard');
+        router.refresh();
+        return;
+      }
       setSuccessMsg(
         hi
-          ? 'पंजीकरण प्राप्त हो गया है! एडमिन की स्वीकृति के बाद आप लॉगिन कर सकेंगे।'
-          : data.data.message
+          ? 'पंजीकरण सफल रहा! अब आप लॉगिन कर सकते हैं।'
+          : 'Registration successful! You can now sign in.'
       );
+      setMode('login');
       setRegForm({
         name: '',
         email: '',
@@ -134,10 +152,10 @@ export default function PublicLoginPage() {
 
         <div className="text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/amar-vardan-logo.jpg"
-            alt="Amar Vardan Magazine"
-            className="mx-auto h-10 w-auto object-contain"
+            <img
+              src="/images/amar-vardan-logo.png"
+              alt="Amar Vardan Magazine"
+              className="mx-auto h-10 w-auto object-contain"
           />
           <h1 className="mt-3 font-serif text-2xl font-black text-neutral-950">
             {hi ? 'हमारे साथ जुड़ें / लॉगिन' : 'Join With Us & Sign In'}
@@ -198,14 +216,24 @@ export default function PublicLoginPage() {
               <label className="mb-1 block text-xs font-bold uppercase text-neutral-700">
                 {hi ? 'पासवर्ड' : 'Password'}
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded border border-neutral-300 px-3 py-2.5 text-sm focus:border-[#c8102e] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded border border-neutral-300 px-3 py-2.5 pr-10 text-sm focus:border-[#c8102e] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-500 hover:text-neutral-800"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             {requires2FA && (
@@ -351,11 +379,11 @@ export default function PublicLoginPage() {
               <UserPlus className="h-4 w-4" />
               {loading
                 ? hi
-                  ? 'भेजा जा रहा है...'
-                  : 'Submitting...'
+                  ? 'पंजीकरण हो रहा है...'
+                  : 'Registering...'
                 : hi
-                  ? 'स्वीकृति के लिए पंजीकरण भेजें'
-                  : 'Submit Registration for Approval'}
+                  ? 'पंजीकरण करें और लॉगिन करें'
+                  : 'Register & Sign In'}
             </button>
           </form>
         )}

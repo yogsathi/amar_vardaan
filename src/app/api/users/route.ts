@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const selectFields =
       purpose === 'authors'
         ? 'name slug role avatar isActive'
-        : 'name slug email role city bio avatar socialLinks isActive approvalStatus twoFactorEnabled lastLoginAt createdAt';
+        : 'name slug email role city bio avatar socialLinks isActive approvalStatus customPermissions twoFactorEnabled lastLoginAt createdAt';
 
     const users = await User.find(purpose === 'authors' ? { isActive: true } : {})
       .sort({ createdAt: -1 })
@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
       bio: data.bio,
       avatar: data.avatar,
       isActive: data.isActive,
+      customPermissions: data.customPermissions || [],
     });
 
     await logActivity({

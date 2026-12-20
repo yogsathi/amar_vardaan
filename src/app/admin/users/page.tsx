@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { getRoleLabel, type UserRole } from '@/lib/rbac';
-import { UserPlus, Trash2, ShieldCheck, Edit } from 'lucide-react';
+import { getRoleLabel, type Permission, type UserRole } from '@/lib/rbac';
+import { UserPlus, Trash2, ShieldCheck, Edit, Users, Shield } from 'lucide-react';
 
 interface UserRow {
   _id: string;
@@ -15,19 +15,36 @@ interface UserRow {
   bio?: string;
   isActive: boolean;
   approvalStatus?: 'approved' | 'pending' | 'rejected';
+  customPermissions?: string[];
   twoFactorEnabled: boolean;
 }
 
+const ADMIN_PERMISSION_OPTIONS: { key: Permission; label: string }[] = [
+  { key: 'dashboard:view', label: 'Dashboard' },
+  { key: 'articles:read', label: 'View Articles' },
+  { key: 'articles:create', label: 'Create Articles' },
+  { key: 'articles:publish', label: 'Publish & Live Blogs / e-Paper' },
+  { key: 'categories:manage', label: 'Categories' },
+  { key: 'media:manage', label: 'Media & Videos' },
+  { key: 'ads:manage', label: 'Advertisements' },
+  { key: 'subscribers:manage', label: 'Audience & Inbox' },
+  { key: 'users:manage', label: 'Users & Admin Login' },
+  { key: 'settings:manage', label: 'Site, Homepage & Live Studio' },
+  { key: 'logs:view', label: 'Activity Logs' },
+];
+
 export default function AdminUsersPage() {
   const router = useRouter();
+  const [tab, setTab] = useState<'portal' | 'admin'>('portal');
   const [users, setUsers] = useState<UserRow[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
-    role: 'author' as UserRole,
+    role: 'reporter' as UserRole,
     bio: '',
+    customPermissions: ADMIN_PERMISSION_OPTIONS.map((p) => p.key) as string[],
   });
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -47,10 +64,44 @@ export default function AdminUsersPage() {
     load();
   }, []);
 
+  const switchTab = (next: 'portal' | 'admin') => {
+    setTab(next);
+    setEditingId(null);
+    setError('');
+    setSuccessMsg('');
+    setForm({
+      name: '',
+      email: '',
+      password: '',
+      role: next === 'admin' ? 'admin' : 'reporter',
+      bio: '',
+      customPermissions: ADMIN_PERMISSION_OPTIONS.map((p) => p.key),
+    });
+  };
+
   const resetForm = () => {
     setEditingId(null);
-    setForm({ name: '', email: '', password: '', role: 'author', bio: '' });
+    setForm({
+      name: '',
+      email: '',
+      password: '',
+      role: tab === 'admin' ? 'admin' : 'reporter',
+      bio: '',
+      customPermissions: ADMIN_PERMISSION_OPTIONS.map((p) => p.key),
+    });
     setError('');
+  };
+
+  const togglePermission = (perm: string) => {
+    setForm((prev) => {
+      const exists = prev.customPermissions.includes(perm);
+      return {
+        ...prev,
+        customPermissions: exists
+          ? prev.customPermissions.filter((p) => p !== perm)
+          : [...prev.customPermissions, perm],
+      };
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -64,6 +115,7 @@ export default function AdminUsersPage() {
         email: form.email,
         role: form.role,
         bio: form.bio,
+        customPermissions: form.customPermissions,
       };
       if (form.password.trim()) {
         payload.password = form.password.trim();
@@ -99,7 +151,7 @@ export default function AdminUsersPage() {
       setError(data.error || 'Could not create user');
       return;
     }
-    setSuccessMsg('Staff account created!');
+    setSuccessMsg(tab === 'admin' ? 'New Admin account created!' : 'User account created!');
     resetForm();
     load();
   };
@@ -114,6 +166,10 @@ export default function AdminUsersPage() {
       password: '',
       role: u.role,
       bio: u.bio || '',
+      customPermissions:
+        u.customPermissions && u.customPermissions.length > 0
+          ? u.customPermissions
+          : ADMIN_PERMISSION_OPTIONS.map((p) => p.key),
     });
   };
 
@@ -162,11 +218,49 @@ export default function AdminUsersPage() {
     }
   };
 
+  const adminUsers = users.filter((u) => u.role === 'super_admin' || u.role === 'admin');
+  const portalUsers = users.filter((u) => u.role !== 'super_admin' && u.role !== 'admin');
+  const displayedUsers = tab === 'admin' ? adminUsers : portalUsers;
+
   return (
     <AdminShell>
-      <h1 className="font-serif text-2xl font-black text-neutral-950 mb-6">
-        User, Role &amp; Security Management
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="font-serif text-2xl font-black text-neutral-950">
+            Users &amp; Admin Login Management
+          </h1>
+          <p className="text-xs text-neutral-500">
+            Manage registered website users (Active/Inactive) separately from Admin CMS logins &amp; permissions.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => switchTab('portal')}
+            className={`inline-flex items-center gap-1.5 rounded px-4 py-2 text-xs font-bold uppercase ${
+              tab === 'portal'
+                ? 'bg-[#c8102e] text-white'
+                : 'bg-white border border-neutral-300 text-neutral-800'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            Portal Users ({portalUsers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => switchTab('admin')}
+            className={`inline-flex items-center gap-1.5 rounded px-4 py-2 text-xs font-bold uppercase ${
+              tab === 'admin'
+                ? 'bg-[#c8102e] text-white'
+                : 'bg-white border border-neutral-300 text-neutral-800'
+            }`}
+          >
+            <Shield className="h-3.5 w-3.5" />
+            Admin Login &amp; Permissions ({adminUsers.length})
+          </button>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-4 space-y-6">
@@ -175,13 +269,32 @@ export default function AdminUsersPage() {
             autoComplete="off"
             className="rounded border border-neutral-200 bg-white p-5 space-y-3"
           >
-            <h2 className="flex items-center gap-2 font-serif text-lg font-bold">
-              <UserPlus className="h-5 w-5 text-[#c8102e]" />
-              {editingId ? 'Edit Staff / Admin Account' : 'Create Staff Account'}
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 font-serif text-lg font-bold">
+                <UserPlus className="h-5 w-5 text-[#c8102e]" />
+                {editingId
+                  ? tab === 'admin'
+                    ? 'Edit Admin User'
+                    : 'Edit Portal User'
+                  : tab === 'admin'
+                  ? 'Create Admin Login'
+                  : 'Create Portal User'}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="text-xs font-semibold text-neutral-500 hover:text-[#c8102e]"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+
             <input
               type="text"
               required
+              autoComplete="off"
               placeholder="Full Name *"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -199,54 +312,70 @@ export default function AdminUsersPage() {
             <input
               type="password"
               required={!editingId}
-              minLength={editingId && !form.password ? undefined : 8}
+              minLength={8}
               autoComplete="new-password"
-              placeholder={
-                editingId
-                  ? 'New Password (leave blank to keep current)'
-                  : 'Initial Password (min 8 chars) *'
-              }
+              placeholder={editingId ? 'New Password (blank to keep current)' : 'Password (min 8 chars) *'}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
             />
+
             <select
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
               className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
             >
-              <option value="reporter">Reporter</option>
-              <option value="author">Author</option>
-              <option value="editor">Editor</option>
-              <option value="admin">Admin</option>
-              <option value="super_admin">Super Admin</option>
+              {tab === 'admin' ? (
+                <>
+                  <option value="admin">Admin</option>
+                  <option value="super_admin">Super Admin</option>
+                </>
+              ) : (
+                <>
+                  <option value="reporter">Reporter / Bureau</option>
+                  <option value="author">Author / Columnist</option>
+                  <option value="editor">Editor</option>
+                </>
+              )}
             </select>
+
             <textarea
               rows={2}
-              placeholder="Author Bio"
+              placeholder="Bio / Notes"
               value={form.bio}
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
               className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
             />
-            {error && <p className="text-xs text-red-600">{error}</p>}
-            {successMsg && <p className="text-xs text-emerald-700 font-medium">{successMsg}</p>}
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="flex-1 rounded bg-[#c8102e] py-2 text-sm font-bold text-white hover:bg-[#9e0c24]"
-              >
-                {editingId ? 'Update Account' : 'Create Account'}
-              </button>
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="rounded border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700"
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
+
+            {tab === 'admin' && (
+              <div className="rounded border border-neutral-200 bg-neutral-50 p-3 space-y-2">
+                <span className="block text-xs font-bold uppercase text-neutral-700">
+                  Admin Module Permissions
+                </span>
+                <div className="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto">
+                  {ADMIN_PERMISSION_OPTIONS.map((perm) => (
+                    <label key={perm.key} className="flex items-center gap-2 text-xs text-neutral-800">
+                      <input
+                        type="checkbox"
+                        checked={form.customPermissions.includes(perm.key)}
+                        onChange={() => togglePermission(perm.key)}
+                      />
+                      <span>{perm.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+            {successMsg && <p className="text-xs font-medium text-emerald-700">{successMsg}</p>}
+
+            <button
+              type="submit"
+              className="w-full rounded bg-[#c8102e] py-2 text-sm font-bold text-white hover:bg-[#9e0c24]"
+            >
+              {editingId ? 'Save Changes' : tab === 'admin' ? 'Create Admin Login' : 'Create User'}
+            </button>
           </form>
 
           {/* 2FA Setup Card */}
@@ -296,43 +425,33 @@ export default function AdminUsersPage() {
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">2FA</th>
+                <th className="px-4 py-3">{tab === 'admin' ? '2FA' : 'City'}</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {users.map((u) => (
+              {displayedUsers.map((u) => (
                 <tr key={u._id}>
                   <td className="px-4 py-3 font-semibold">{u.name}</td>
                   <td className="px-4 py-3 text-xs text-neutral-600">{u.email}</td>
                   <td className="px-4 py-3 text-xs font-bold text-[#c8102e]">
                     {getRoleLabel(u.role)}
                   </td>
-                  <td className="px-4 py-3 text-xs">
-                    {u.twoFactorEnabled ? 'Enabled' : 'Off'}
+                  <td className="px-4 py-3 text-xs text-neutral-600">
+                    {tab === 'admin' ? (u.twoFactorEnabled ? 'Enabled' : 'Off') : u.city || '—'}
                   </td>
                   <td className="px-4 py-3">
-                    {u.approvalStatus === 'pending' && !u.isActive ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(u)}
-                        className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 hover:bg-emerald-600 hover:text-white"
-                        title="Click to Approve Account"
-                      >
-                        Pending &bull; Approve
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(u)}
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                          u.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
-                        }`}
-                      >
-                        {u.isActive ? 'Active' : 'Disabled'}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggleActive(u)}
+                      title="Click to toggle Active / Inactive"
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        u.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {u.isActive ? 'Active' : 'Inactive'}
+                    </button>
                   </td>
                   <td className="px-4 py-3 text-right space-x-2">
                     <button
@@ -354,6 +473,15 @@ export default function AdminUsersPage() {
                   </td>
                 </tr>
               ))}
+              {displayedUsers.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-neutral-500">
+                    {tab === 'admin'
+                      ? 'No admin accounts found.'
+                      : 'No registered portal users yet. New signups from the website appear here automatically.'}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
