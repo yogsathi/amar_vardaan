@@ -125,7 +125,7 @@ export function EPaperReader({
             <span className="text-neutral-300">|</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/amar-vardan-logo.png"
+              src="/images/site-logo.jpg"
               alt="Amar Vardan Magazine"
               className="h-7 w-auto object-contain"
             />

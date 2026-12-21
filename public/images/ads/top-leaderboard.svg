@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 200" width="970" height="200">
+  <defs>
+    <linearGradient id="tg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="970" height="200" rx="12" fill="url(#tg)"/>
+  <circle cx="840" cy="100" r="130" fill="#c8102e" fill-opacity="0.18"/>
+  <rect x="44" y="34" width="150" height="26" rx="13" fill="#c8102e"/>
+  <text x="119" y="51" text-anchor="middle" fill="#ffffff" font-family="'Noto Sans Devanagari', Arial, sans-serif" font-size="12" font-weight="800">विशेष विज्ञापन स्लॉट</text>
+  <text x="44" y="102" fill="#ffffff" font-family="'Noto Sans Devanagari', Arial, sans-serif" font-size="32" font-weight="900">अमर वरदान मैगज़ीन के साथ अपने ब्रांड को पहुँचाएँ लाखों पाठकों तक</text>
+  <text x="44" y="136" fill="#cbd5e1" font-family="'Noto Sans Devanagari', Arial, sans-serif" font-size="16" font-weight="600">राष्ट्रीय • प्रादेशिक • व्यापार • तकनीक • लाइफस्टाइल | एडमिन से कभी भी बदलें या हटाएँ</text>
+  <rect x="750" y="132" width="176" height="42" rx="8" fill="#fbbf24"/>
+  <text x="838" y="158" text-anchor="middle" fill="#111111" font-family="'Noto Sans Devanagari', Arial, sans-serif" font-size="15" font-weight="900">संपर्क करें &rarr;</text>
+</svg>

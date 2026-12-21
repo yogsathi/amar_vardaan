@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store/store';
 import { Radio, MessageSquare, Send, Newspaper } from 'lucide-react';
 import { timeAgo } from '@/lib/utils';
+import { toYouTubeEmbedUrl } from '@/lib/youtube';
 
 interface LiveFeedItem {
   _id: string;
@@ -24,12 +25,8 @@ interface ChatMessage {
 
 function formatAutoplayUrl(rawUrl: string): string {
   if (!rawUrl || rawUrl === 'https://www.youtube.com/embed/live_stream?channel=UC') return '';
-  if (rawUrl.includes('youtube.com/embed/') || rawUrl.includes('youtu.be')) {
-    const sep = rawUrl.includes('?') ? '&' : '?';
-    if (!rawUrl.includes('autoplay=')) {
-      return `${rawUrl}${sep}autoplay=1&mute=0&rel=0`;
-    }
-  }
+  const yt = toYouTubeEmbedUrl(rawUrl, true);
+  if (yt) return yt.replace('mute=1', 'mute=0');
   return rawUrl;
 }
 
@@ -80,6 +77,35 @@ export function LiveStreamPanel({
   const isDirectVideo =
     finalUrl.endsWith('.mp4') || finalUrl.endsWith('.webm') || finalUrl.includes('/uploads/');
 
+  const [studioFrame, setStudioFrame] = useState('');
+
+  useEffect(() => {
+    if (!isLive || finalUrl) {
+      setStudioFrame('');
+      return;
+    }
+    let active = true;
+    const poll = () => {
+      fetch('/api/live-frame')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!active) return;
+          if (d?.success && d.data?.active && d.data.frame) {
+            setStudioFrame(d.data.frame);
+          } else {
+            setStudioFrame('');
+          }
+        })
+        .catch(() => {});
+    };
+    poll();
+    const timer = setInterval(poll, 700);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [isLive, finalUrl]);
+
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatText.trim()) return;
@@ -124,6 +150,19 @@ export function LiveStreamPanel({
                   allowFullScreen
                 />
               )
+            ) : studioFrame ? (
+              <div className="relative h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={studioFrame}
+                  alt={streamTitle}
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded bg-[#c8102e] px-2.5 py-1 text-[11px] font-black uppercase text-white shadow">
+                  <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                  LIVE STUDIO
+                </span>
+              </div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center text-white/80 p-6 text-center">
                 <Radio className="h-12 w-12 text-[#c8102e] animate-pulse mb-3" />

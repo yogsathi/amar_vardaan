@@ -3,13 +3,15 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { ShareArticleModal, type ShareableArticle } from '@/components/admin/ShareArticleModal';
 import { formatDate } from '@/lib/utils';
-import { Plus, Trash2, Edit, ExternalLink, Search } from 'lucide-react';
+import { Plus, Trash2, Edit, ExternalLink, Search, Share2 } from 'lucide-react';
 
 interface ArticleRow {
   _id: string;
   title: string;
   slug: string;
+  featuredImage?: string;
   status: 'draft' | 'published' | 'scheduled';
   views: number;
   isFeatured: boolean;
@@ -25,6 +27,7 @@ export default function AdminArticlesPage() {
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+  const [shareArticle, setShareArticle] = useState<ShareableArticle | null>(null);
 
   const loadArticles = useCallback(async () => {
     setLoading(true);
@@ -182,6 +185,14 @@ export default function AdminArticlesPage() {
                       </Link>
                       <button
                         type="button"
+                        onClick={() => setShareArticle(a)}
+                        className="rounded p-1.5 text-neutral-600 hover:bg-amber-50 hover:text-amber-700"
+                        title="Share to Social Media"
+                      >
+                        <Share2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDelete(a._id, a.title)}
                         className="rounded p-1.5 text-neutral-500 hover:bg-red-50 hover:text-red-700"
                         title="Delete"
@@ -196,6 +207,10 @@ export default function AdminArticlesPage() {
           </tbody>
         </table>
       </div>
+      <ShareArticleModal
+        article={shareArticle}
+        onClose={() => setShareArticle(null)}
+      />
     </AdminShell>
   );
 }

@@ -22,13 +22,13 @@ async function connectWithFallback(): Promise<typeof mongoose> {
   const opts = {
     bufferCommands: false,
     maxPoolSize: 10,
-    serverSelectionTimeoutMS: env.NODE_ENV === 'development' ? 2500 : 8000,
+    serverSelectionTimeoutMS: env.NODE_ENV === 'development' ? 10000 : 10000,
   };
 
   try {
     return await mongoose.connect(cached.memoryServerUri || env.MONGODB_URI, opts);
   } catch (err) {
-    if (env.NODE_ENV !== 'development') {
+    if (env.NODE_ENV !== 'development' || env.MONGODB_URI.includes('mongodb+srv://')) {
       throw err;
     }
 

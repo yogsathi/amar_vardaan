@@ -48,8 +48,38 @@ export default function AdminLiveStudioPage() {
       });
     return () => {
       streamRef.current?.getTracks().forEach((t) => t.stop());
+      fetch('/api/live-frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stop: true }),
+      }).catch(() => {});
     };
   }, []);
+
+  // Push live studio camera/screen frames to /api/live-frame while On Air
+  useEffect(() => {
+    if (!form.isLive || !cameraOn) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 360;
+    const ctx = canvas.getContext('2d');
+
+    const pushFrame = () => {
+      const video = videoRef.current;
+      if (!video || !ctx || video.readyState < 2) return;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const frame = canvas.toDataURL('image/jpeg', 0.65);
+      fetch('/api/live-frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frame }),
+      }).catch(() => {});
+    };
+
+    pushFrame();
+    const timer = setInterval(pushFrame, 650);
+    return () => clearInterval(timer);
+  }, [form.isLive, cameraOn]);
 
   const startCamera = async () => {
     setCamError('');
@@ -162,6 +192,11 @@ export default function AdminLiveStudioPage() {
       videoRef.current.srcObject = null;
     }
     setCameraOn(false);
+    fetch('/api/live-frame', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stop: true }),
+    }).catch(() => {});
   };
 
   const saveBroadcast = async (overrideLive?: boolean) => {
@@ -173,8 +208,15 @@ export default function AdminLiveStudioPage() {
 
     if (overrideLive === true && streamRef.current && !isRecording) {
       startRecording(streamRef.current);
-    } else if (overrideLive === false && recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop();
+    } else if (overrideLive === false) {
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.stop();
+      }
+      fetch('/api/live-frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stop: true }),
+      }).catch(() => {});
     }
 
     try {

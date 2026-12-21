@@ -31,15 +31,18 @@ interface AdDoc {
   clicks: number;
 }
 
-const PLACEMENT_OPTIONS: { value: AdPlacement; label: string }[] = [
-  { value: 'header', label: 'Header Top (Logo Side)' },
-  { value: 'left_sidebar', label: 'Left Sidebar' },
-  { value: 'center_feed', label: 'Center Feed' },
-  { value: 'right_sidebar', label: 'Right Sidebar' },
-  { value: 'full_width', label: 'Full Width (L+C+R)' },
-  { value: 'in_article', label: 'In-Article' },
-  { value: 'footer_banner', label: 'Footer Banner' },
-  { value: 'popup', label: 'Popup Modal' },
+const PLACEMENT_OPTIONS: { value: AdPlacement; label: string; sizeHint: string }[] = [
+  { value: 'header', label: 'Header (Logo Side)', sizeHint: '728×90 px' },
+  { value: 'homepage_banner', label: 'Top Banner (Below #)', sizeHint: '970×220 px' },
+  { value: 'left_curtain', label: 'Left Curtain (पर्दा)', sizeHint: '160×600 px' },
+  { value: 'right_curtain', label: 'Right Curtain (पर्दा)', sizeHint: '160×600 px' },
+  { value: 'left_sidebar', label: 'Left Sidebar', sizeHint: '300×250 px' },
+  { value: 'center_feed', label: 'Center Feed', sizeHint: '728×90 px' },
+  { value: 'right_sidebar', label: 'Right Sidebar', sizeHint: '300×250 px' },
+  { value: 'full_width', label: 'Full Width (L+C+R)', sizeHint: '970×120 px' },
+  { value: 'in_article', label: 'In-Article', sizeHint: '728×90 px' },
+  { value: 'footer_banner', label: 'Footer Banner', sizeHint: '970×90 px' },
+  { value: 'popup', label: 'Popup Modal', sizeHint: '450×500 px' },
 ];
 
 export default function AdminAdsPage() {
@@ -297,7 +300,12 @@ export default function AdminAdsPage() {
                     >
                       {checked && <Check className="h-3 w-3" />}
                     </span>
-                    <span className="truncate">{opt.label}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate">{opt.label}</span>
+                      <span className="block text-[10px] font-normal text-neutral-500">
+                        {opt.sizeHint}
+                      </span>
+                    </span>
                   </button>
                 );
               })}
@@ -432,7 +440,7 @@ export default function AdminAdsPage() {
               <input
                 type="range"
                 min={0}
-                max={400}
+                max={650}
                 step={10}
                 value={form.heightPx}
                 onChange={(e) => setForm({ ...form, heightPx: Number(e.target.value) })}
@@ -490,26 +498,32 @@ export default function AdminAdsPage() {
             </div>
 
             <div className="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5">
-              {previewCard('header', '1. Header Top Banner (लोगो के पास / ऊपर हैडर)')}
+              {previewCard('header', '1. Header Banner (लोगो के पास • 728×90 px)')}
+              {previewCard('homepage_banner', '2. Top Leaderboard Banner (# बार के नीचे • 970×220 px)')}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {previewCard('left_curtain', '3A. Left Curtain Ad (बायाँ पर्दा • 160×600 px)')}
+                {previewCard('right_curtain', '3B. Right Curtain Ad (दायाँ पर्दा • 160×600 px)')}
+              </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {previewCard('left_sidebar', '2. Left Sidebar')}
+                {previewCard('left_sidebar', '4. Left Sidebar (300×250)')}
                 {previewCard(
                   'center_feed',
-                  '3. Center News Feed (बीच में)',
+                  '5. Center News Feed (728×90)',
                   'मुख्य खबर और न्यूज़ लिस्ट के बीच'
                 )}
-                {previewCard('right_sidebar', '4. Right Sidebar', 'ट्रेंडिंग व पोल के पास')}
+                {previewCard('right_sidebar', '6. Right Sidebar (300×250)', 'ट्रेंडिंग व पोल के पास')}
               </div>
 
               {previewCard(
                 'full_width',
-                '5. Full Page Width Strip — Left + Center + Right Cover (1, 2 या 3 Ads साथ में)'
+                '7. Full Page Width Strip — Left + Center + Right Cover (970×120)'
               )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {previewCard('footer_banner', '6. Footer Banner')}
-                {previewCard('popup', '7. Sponsored Popup Modal')}
+                {previewCard('footer_banner', '8. Footer Banner (970×90)')}
+                {previewCard('popup', '9. Sponsored Popup Modal (450×500)')}
               </div>
             </div>
           </div>

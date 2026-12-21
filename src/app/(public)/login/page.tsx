@@ -153,7 +153,7 @@ export default function PublicLoginPage() {
         <div className="text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/amar-vardan-logo.png"
+              src="/images/site-logo.jpg"
               alt="Amar Vardan Magazine"
               className="mx-auto h-10 w-auto object-contain"
           />

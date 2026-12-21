@@ -31,6 +31,8 @@ import {
   Camera,
   Plus,
   Minus,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 export interface NavCategory {
@@ -143,6 +145,8 @@ export function SiteHeader({
   const [selectedState, setSelectedState] = useState('Uttar Pradesh');
   const [citySearch, setCitySearch] = useState('');
   const [followedCats, setFollowedCats] = useState<string[]>([]);
+  const [liveHashtags, setLiveHashtags] = useState<{ title: string; url: string }[]>([]);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<
     { _id: string; title: string; slug: string; category?: { name: string } }[]
@@ -214,6 +218,15 @@ export function SiteHeader({
       dispatch(setLang(savedLang));
     }
     try {
+      const savedTheme = localStorage.getItem('av_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        setTheme(savedTheme);
+        document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      }
+    } catch {
+      // ignore
+    }
+    try {
       const savedFollows = localStorage.getItem('av_followed_cats');
       if (savedFollows) {
         const arr = JSON.parse(savedFollows);
@@ -244,8 +257,17 @@ export function SiteHeader({
         }
       })
       .catch(() => {});
+
+    fetch(`/api/news/live-headlines?lang=${lang}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && Array.isArray(d.data?.headlines)) {
+          setLiveHashtags(d.data.headlines.slice(0, 8));
+        }
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch]);
+  }, [dispatch, lang]);
 
   const toggleFollowCategory = (slug: string) => {
     setFollowedCats((prev) => {
@@ -255,6 +277,17 @@ export function SiteHeader({
         document.cookie = `av_followed_cats=${encodeURIComponent(next.join(','))}; path=/; max-age=31536000; SameSite=Lax`;
       }
       router.refresh();
+      return next;
+    });
+  };
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('av_theme', next);
+        document.documentElement.classList.toggle('dark', next === 'dark');
+      }
       return next;
     });
   };
@@ -305,7 +338,7 @@ export function SiteHeader({
               <img
                 src={settings.logoUrl}
                 alt={settings.siteName}
-                className="h-11 sm:h-13 md:h-14 w-auto object-contain"
+                className="av-theme-logo h-11 sm:h-13 md:h-14 w-auto object-contain transition-all"
               />
             ) : (
               <span className="font-serif text-2xl sm:text-3xl font-black uppercase tracking-tight text-neutral-950 leading-none">
@@ -321,7 +354,7 @@ export function SiteHeader({
                 {settings.customAnnouncement}
               </span>
             )}
-            <div className="max-w-lg w-full flex justify-center">
+            <div className="max-w-2xl w-full flex justify-center">
               <AdSlot placement="header" compact />
             </div>
           </div>
@@ -385,6 +418,19 @@ export function SiteHeader({
             >
               <Rss className="h-3.5 w-3.5" />
             </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+              className="flex h-7 w-7 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-[#c8102e] hover:text-[#c8102e] transition-colors"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
         </div>
       </header>
@@ -479,20 +525,33 @@ export function SiteHeader({
         </div>
       </nav>
 
-      {/* 3. "#" Trending Hashtag Sub-bar (hidden on /epaper) */}
-      {!pathname?.startsWith('/epaper') && inTheNews.length > 0 && (
+      {/* 3. "#" Trending Hashtag Sub-bar (Live Top News + In The News, hidden on /epaper) */}
+      {!pathname?.startsWith('/epaper') && (liveHashtags.length > 0 || inTheNews.length > 0) && (
         <div className="border-b border-neutral-200 bg-white">
           <div className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto no-scrollbar px-4 py-2 text-xs">
             <span className="shrink-0 font-black text-neutral-900 text-sm">#</span>
-            {inTheNews.map((item) => (
-              <Link
-                key={item._id}
-                href={`/news/${item.slug}`}
-                className="shrink-0 font-medium text-neutral-700 hover:text-[#c8102e] max-w-[220px] truncate"
-              >
-                {item.title}
-              </Link>
-            ))}
+            {liveHashtags.length > 0
+              ? liveHashtags.map((item, idx) => (
+                  <a
+                    key={`lh-${idx}`}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 font-medium text-neutral-700 hover:text-[#c8102e] max-w-[230px] truncate"
+                    title={item.title}
+                  >
+                    {item.title}
+                  </a>
+                ))
+              : inTheNews.map((item) => (
+                  <Link
+                    key={item._id}
+                    href={`/news/${item.slug}`}
+                    className="shrink-0 font-medium text-neutral-700 hover:text-[#c8102e] max-w-[220px] truncate"
+                  >
+                    {item.title}
+                  </Link>
+                ))}
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-serif: var(--font-merriweather), Georgia, Cambria, "Times New Roman", Times, serif;
@@ -121,4 +122,60 @@
 }
 .animate-ticker:hover {
   animation-play-state: paused;
+}
+
+/* Dark Theme Overrides for Public Editorial Portal */
+html.dark body {
+  background-color: #0b0f17;
+  color: #f3f4f6;
+}
+html.dark .bg-white {
+  background-color: #141923 !important;
+}
+html.dark .bg-neutral-50,
+html.dark .bg-neutral-50\/70,
+html.dark .bg-neutral-100,
+html.dark .bg-sky-50\/70,
+html.dark .bg-amber-50\/50 {
+  background-color: #1a2130 !important;
+}
+html.dark .text-neutral-950,
+html.dark .text-neutral-900 {
+  color: #f9fafb !important;
+}
+html.dark .text-neutral-800,
+html.dark .text-neutral-700,
+html.dark .text-neutral-600 {
+  color: #d1d5db !important;
+}
+html.dark .text-neutral-500 {
+  color: #9ca3af !important;
+}
+html.dark .border-neutral-200,
+html.dark .border-neutral-200\/80,
+html.dark .border-neutral-300,
+html.dark .border-neutral-100,
+html.dark .divide-neutral-200 > :not(:last-child),
+html.dark .divide-neutral-100 > :not(:last-child) {
+  border-color: #273042 !important;
+}
+html.dark .editorial-prose,
+html.dark .editorial-prose h2,
+html.dark .editorial-prose h3 {
+  color: #e5e7eb;
+}
+html.dark .editorial-prose blockquote {
+  background: #1a2130;
+  color: #e5e7eb;
+}
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #0f141d;
+  color: #f3f4f6;
+  border-color: #334155;
+}
+/* White Amar Vardan logo in Dark Theme */
+html.dark .av-theme-logo {
+  filter: brightness(0) invert(1);
 }

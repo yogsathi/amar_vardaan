@@ -12,6 +12,7 @@ import { AdSlot } from '@/components/public/AdSlot';
 import { AudioBriefingPlayer } from '@/components/public/AudioBriefingPlayer';
 import { HomepagePoll } from '@/components/public/HomepagePoll';
 import { CenterVideoShowcase } from '@/components/public/CenterVideoShowcase';
+import { TopVideoStrip } from '@/components/public/TopVideoStrip';
 import { FeedArticleCard } from '@/components/public/FeedArticleCard';
 import { T, CatName } from '@/components/public/TranslatedText';
 import { env } from '@/lib/env';
@@ -416,26 +417,24 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }}
       />
 
-      <div className="mx-auto max-w-7xl px-4 py-5">
-        {/* 0A. TOP ADVERTISEMENT BANNER (Wireframe Top) */}
+      <div className="mx-auto max-w-[1140px] px-4 py-5">
+        {/* 0A. FULL-WIDTH TOP ADVERTISEMENT BANNER */}
         {blocksCfg.showTopAd && (
           <section aria-label="Top Advertisement" className="mb-5">
-            <span className="mb-1 block text-center text-[10px] uppercase tracking-wider text-neutral-400">
-              <T k="advertisement" />
-            </span>
-            <AdSlot placement="homepage_banner" />
-            <div className="mt-1 rounded border border-dashed border-neutral-300 bg-neutral-100/80 py-3 px-4 flex flex-wrap items-center justify-center gap-3 text-center">
-              <span className="text-xs font-semibold text-neutral-600">
-                <T k="advertiseWithUs" />
-              </span>
-              <Link
-                href="/contact?subject=%E0%A4%B5%E0%A4%BF%E0%A4%9C%E0%A5%8D%E0%A4%9E%E0%A4%BE%E0%A4%AA%E0%A4%A8%20%E0%A4%95%E0%A5%87%20%E0%A4%B2%E0%A4%BF%E0%A4%8F%20%E0%A4%B8%E0%A4%82%E0%A4%AA%E0%A4%B0%E0%A5%8D%E0%A4%95"
-                className="rounded bg-[#c8102e] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#9e0c24]"
-              >
-                <T k="advertise" />
-              </Link>
-            </div>
+            <AdSlot placement="homepage_banner" fullBleed />
           </section>
+        )}
+
+        {/* 0B. HORIZONTAL SCROLLABLE VIDEO STRIP (Admin Uploaded + YouTube Videos) */}
+        {videosRaw.length > 0 && (
+          <TopVideoStrip
+            videos={videosRaw.map((v) => ({
+              _id: String(v._id),
+              title: String(v.title || ''),
+              mediaUrl: String(v.mediaUrl || ''),
+              thumbnailUrl: String(v.thumbnailUrl || ''),
+            }))}
+          />
         )}
 
         {/* 0C. 4-BLOCK EDITORIAL GRID (2 Columns on Mobile & Desktop, Amar Ujala Card Style) */}

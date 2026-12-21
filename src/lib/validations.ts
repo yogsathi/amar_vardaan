@@ -110,6 +110,8 @@ const adPlacementEnum = z.enum([
   'sidebar',
   'left_sidebar',
   'right_sidebar',
+  'left_curtain',
+  'right_curtain',
   'center_feed',
   'full_width',
   'in_article',

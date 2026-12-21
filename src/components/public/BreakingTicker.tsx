@@ -59,14 +59,14 @@ export function BreakingTicker({ items }: { items: TickerItem[] }) {
       external: true,
       source: h.source,
     }));
-    return [...internal, ...ext];
+    return [...ext, ...internal];
   }, [items, externalHeadlines]);
 
   useEffect(() => {
     if (combined.length <= 1) return;
     const timer = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % combined.length);
-    }, 5000);
+    }, 4000);
     return () => clearInterval(timer);
   }, [combined.length]);
 

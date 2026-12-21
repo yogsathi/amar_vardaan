@@ -18,11 +18,13 @@ export function AdSlot({
   placement,
   className = '',
   compact = false,
+  fullBleed = false,
   maxItems = 1,
 }: {
   placement: AdPlacement;
   className?: string;
   compact?: boolean;
+  fullBleed?: boolean;
   maxItems?: number;
 }) {
   const [ads, setAds] = useState<AdItem[]>([]);
@@ -115,11 +117,13 @@ export function AdSlot({
     <div
       className={`${
         compact
-          ? 'flex items-center justify-center'
+          ? 'flex items-center justify-center w-full'
+          : fullBleed
+          ? 'w-full overflow-hidden rounded-lg border border-neutral-200 bg-white'
           : 'rounded border border-neutral-200 bg-neutral-50 p-2 text-center'
       } ${className}`}
     >
-      {!compact && (
+      {!compact && !fullBleed && (
         <span className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-neutral-400">
           Advertisement
         </span>
@@ -130,9 +134,9 @@ export function AdSlot({
           target="_blank"
           rel="noopener noreferrer sponsored"
           onClick={() => trackClick(ad._id)}
-          className="block overflow-hidden rounded"
+          className="block overflow-hidden rounded w-full"
           style={{
-            width: ad.widthPercent ? `${ad.widthPercent}%` : '100%',
+            width: fullBleed ? '100%' : ad.widthPercent ? `${ad.widthPercent}%` : '100%',
             margin: '0 auto',
           }}
         >
@@ -144,8 +148,14 @@ export function AdSlot({
             style={{
               height: ad.heightPx && ad.heightPx > 0 ? `${ad.heightPx}px` : undefined,
             }}
-            className={`mx-auto w-full object-contain ${
-              compact ? 'max-h-14 sm:max-h-16' : ad.heightPx ? '' : 'max-h-56'
+            className={`mx-auto w-full ${
+              fullBleed
+                ? 'object-cover'
+                : compact
+                ? 'object-contain max-h-20 sm:max-h-24'
+                : ad.heightPx
+                ? 'object-contain'
+                : 'object-contain max-h-56'
             }`}
           />
         </a>

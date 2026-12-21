@@ -105,9 +105,9 @@ export function SiteFooter({
             <Link href="/" className="inline-flex items-center gap-2.5 text-neutral-950">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/amar-vardan-logo.jpg"
+                src="/images/amar-vardan-logo.png"
                 alt={settings.siteName}
-                className="h-10 w-auto object-contain"
+                className="av-theme-logo h-10 w-auto object-contain transition-all"
               />
             </Link>
             <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-medium text-neutral-700">

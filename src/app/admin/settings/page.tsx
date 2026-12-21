@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { MediaPickerModal } from '@/components/admin/MediaPickerModal';
 import { DEFAULT_CMS_PAGES, type CmsPageEntry, type CmsPageKey } from '@/lib/cmsPages';
-import { Save, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
+import { Save, ArrowUp, ArrowDown, RotateCcw, Upload, Image as ImageIcon } from 'lucide-react';
 
 interface HomepageSection {
   id: string;
@@ -82,6 +83,8 @@ export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<SettingsState | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoPickerOpen, setLogoPickerOpen] = useState(false);
   const [activeCmsKey, setActiveCmsKey] = useState<CmsPageKey>('about');
 
   useEffect(() => {
@@ -118,7 +121,25 @@ export default function AdminSettingsPage() {
   };
 
   if (!settings) {
-    return (
+    const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !settings) return;
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('title', 'Website Logo');
+      const res = await fetch('/api/media', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.success && data.data?.media?.url) {
+        setSettings((prev) => (prev ? { ...prev, logoUrl: data.data.media.url } : prev));
+      }
+    } finally {
+      setLogoUploading(false);
+    }
+  };
+
+  return (
       <AdminShell>
         <div className="p-8 text-sm text-neutral-500">Loading settings...</div>
       </AdminShell>
@@ -185,6 +206,24 @@ export default function AdminSettingsPage() {
         [key]: { ...blocks[key], ...patch },
       },
     });
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !settings) return;
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('title', 'Website Logo');
+      const res = await fetch('/api/media', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.success && data.data?.media?.url) {
+        setSettings((prev) => (prev ? { ...prev, logoUrl: data.data.media.url } : prev));
+      }
+    } finally {
+      setLogoUploading(false);
+    }
   };
 
   return (
@@ -263,6 +302,119 @@ export default function AdminSettingsPage() {
               placeholder="Office Address"
               className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
             />
+
+            {/* Website Logo Upload / Picker */}
+            <div className="rounded border border-neutral-200 bg-neutral-50 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase text-neutral-700">
+                  Website Logo (वेबसाइट लोगो)
+                </label>
+                {settings.logoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={settings.logoUrl}
+                    alt="Current Logo"
+                    className="h-8 w-auto object-contain rounded bg-white px-2 py-0.5 border"
+                  />
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-neutral-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-[#c8102e]">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{logoUploading ? 'Uploading...' : 'Upload Logo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoUpload}
+                    className="hidden"
+                    disabled={logoUploading}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setLogoPickerOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold text-neutral-800 hover:border-[#c8102e]"
+                >
+                  <ImageIcon className="h-3.5 w-3.5" /> Choose from Media
+                </button>
+              </div>
+              <input
+                type="text"
+                value={settings.logoUrl || ''}
+                onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
+                placeholder="/images/amar-vardan-logo.png"
+                className="w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-xs"
+              />
+            </div>
+
+            {/* Social Media Links */}
+            <div className="rounded border border-neutral-200 bg-neutral-50 p-3 space-y-2">
+              <label className="block text-xs font-bold uppercase text-neutral-700">
+                Social Media Links (सोशल मीडिया लिंक)
+              </label>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  type="url"
+                  value={settings.socialLinks?.youtube || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialLinks: { ...(settings.socialLinks || {}), youtube: e.target.value },
+                    })
+                  }
+                  placeholder="YouTube URL (https://youtube.com/...)"
+                  className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="url"
+                  value={settings.socialLinks?.facebook || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialLinks: { ...(settings.socialLinks || {}), facebook: e.target.value },
+                    })
+                  }
+                  placeholder="Facebook URL (https://facebook.com/...)"
+                  className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="url"
+                  value={settings.socialLinks?.x || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialLinks: { ...(settings.socialLinks || {}), x: e.target.value },
+                    })
+                  }
+                  placeholder="X / Twitter URL (https://x.com/...)"
+                  className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="url"
+                  value={settings.socialLinks?.instagram || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialLinks: { ...(settings.socialLinks || {}), instagram: e.target.value },
+                    })
+                  }
+                  placeholder="Instagram URL (https://instagram.com/...)"
+                  className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="url"
+                  value={settings.socialLinks?.linkedin || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialLinks: { ...(settings.socialLinks || {}), linkedin: e.target.value },
+                    })
+                  }
+                  placeholder="LinkedIn URL (https://linkedin.com/...)"
+                  className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Header, Analytics & SEO */}
@@ -612,6 +764,24 @@ export default function AdminSettingsPage() {
     setSettings({ ...settings, cmsPages: updated });
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !settings) return;
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('title', 'Website Logo');
+      const res = await fetch('/api/media', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.success && data.data?.media?.url) {
+        setSettings((prev) => (prev ? { ...prev, logoUrl: data.data.media.url } : prev));
+      }
+    } finally {
+      setLogoUploading(false);
+    }
+  };
+
   return (
                 <div key={key} className="rounded border border-neutral-200 p-4 space-y-3">
                   <div className="flex items-center justify-between">
@@ -884,6 +1054,14 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       </form>
+      <MediaPickerModal
+        open={logoPickerOpen}
+        initialType="image"
+        onClose={() => setLogoPickerOpen(false)}
+        onSelect={(url) => {
+          if (settings) setSettings({ ...settings, logoUrl: url });
+        }}
+      />
     </AdminShell>
   );
 }

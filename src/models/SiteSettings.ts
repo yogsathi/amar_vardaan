@@ -121,7 +121,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       type: String,
       default: 'Independent Journalism, National Perspectives & Editorial Depth',
     },
-    logoUrl: { type: String, default: '/images/amar-vardan-logo.png' },
+    logoUrl: { type: String, default: '/images/site-logo.jpg' },
     faviconUrl: { type: String, default: '/favicon.ico' },
     contact: {
       email: { type: String, default: 'amarvardanmagazine@gmail.com' },

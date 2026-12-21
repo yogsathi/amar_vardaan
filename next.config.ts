@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            value: 'camera=(self), microphone=(self), geolocation=(self)',
           },
           {
             key: 'Strict-Transport-Security',
@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com data:",
               "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://www.google-analytics.com",
-              "media-src 'self' https://res.cloudinary.com",
+              "media-src 'self' blob: https://res.cloudinary.com",
               "frame-src 'self' https://res.cloudinary.com https://www.google.com https://maps.google.com https://www.youtube.com https://player.vimeo.com",
               "connect-src 'self' https://www.google-analytics.com https://api.cloudinary.com https://api.open-meteo.com https://api.bigdatacloud.net",
               "object-src 'none'",

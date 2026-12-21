@@ -9,6 +9,7 @@ import { SiteHeader } from '@/components/public/SiteHeader';
 import { BreakingTicker } from '@/components/public/BreakingTicker';
 import { SiteFooter } from '@/components/public/SiteFooter';
 import { PopupAdModal } from '@/components/public/PopupAdModal';
+import { CurtainAds } from '@/components/public/CurtainAds';
 import {
   FloatingVideoSuggestion,
   type FloatingVideoProp,
@@ -79,7 +80,7 @@ export default async function PublicLayout({ children }: { children: React.React
     tagline:
       settings?.tagline || 'Independent Journalism, National Perspectives & Editorial Depth',
     logoUrl:
-      !settings?.logoUrl || settings.logoUrl === '/images/amar-vardan-logo.jpg'
+      !settings?.logoUrl || settings.logoUrl.includes('amar-vardan-logo')
         ? '/images/amar-vardan-logo.png'
         : settings.logoUrl,
     contactEmail: settings?.contact?.email || 'amarvardanmagazine@gmail.com',
@@ -117,7 +118,10 @@ export default async function PublicLayout({ children }: { children: React.React
       {(settings?.headerSettings?.showBreakingTicker ?? true) && (
         <BreakingTicker items={breakingItems} />
       )}
-      <main className="flex-1">{children}</main>
+      <main className="relative flex-1">
+        <CurtainAds />
+        {children}
+      </main>
       <FloatingVideoSuggestion video={floatingVideo} />
       <PopupAdModal />
       <SiteFooter categories={categories} settings={footerProps} />
